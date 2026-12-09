@@ -1,0 +1,58 @@
+# Maven output in every module
+**/target/
+
+# IDE and local machine configuration
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Local verification output; reviewed summaries belong in docs/
+.verification/
+*.log
+
+# Final submission and other generated ZIP packages
+*.zip
+
+# Personal AI configuration and local interaction history
+.codex/
+.claude/settings.local.json
+.claude.json
+.cursor/mcp.json
+.cursor/settings.json
+.continue/config.*
+.continue/sessions/
+.aider.conf.yml
+.aider.chat.history.md
+.aider.input.history
+.mcp.json
+.mcp.local.json
+AGENTS.local.md
+CLAUDE.local.md
+# Keep shared AGENTS.md, CLAUDE.md, rules and docs under version control.
+
+# Private keys and local credential stores
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
+credentials.json
+
+# Office/LibreOffice lock and temporary files; keep the original DOCX.
+~$*
+.~lock.*#
+
+# Local secrets and OS files
+.env
+.env.*
+!.env.example
+Thumbs.db
+.DS_Store
