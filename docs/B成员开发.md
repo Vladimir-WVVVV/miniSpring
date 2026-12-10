@@ -250,8 +250,13 @@ Context.close（A）
 | T08 | `DefaultLifecycleManagerTest` | `@Init` 每个目标一次；单例逆序销毁；重复 close 不重复释放 |
 | T08 边界 | `DefaultLifecycleManagerTest` | 销毁失败继续清理并汇总；`destroySingleton` 最多一次；未登记名称无操作；关闭失败后仍保持幂等；未登记的原型不销毁；无回调为 no-op |
 | 异常 | `DefaultLifecycleManagerTest` | `@Init`/`@Destroy` 非 public、有参数、非 void、同类多个 → `LIFECYCLE_FAILED`；初始化失败保留 cause |
+| T02（真实容器） | `SingletonContainerTest` | A 的 Context/Factory + B 的真实 Scope/Lifecycle；两次接口获取为同一代理；构造/初始化各一次；关闭时原始目标销毁一次 |
+| T03（真实容器） | `PrototypeContainerTest` | 每次获取新对象、各自初始化；单例注入的原型保持创建时引用；关闭不销毁原型 |
+| T08（真实容器） | `LifecycleContainerTest` | 单例逆序销毁；重复 close 幂等；销毁失败继续清理并报 `LIFECYCLE_FAILED` |
+| 初始化失败（真实容器） | `SingletonContainerTest` | 初始化失败不缓存，重复获取会重新构造 |
+| 代理失败清理（真实容器） | `SingletonContainerTest` | 代理生成失败后原始目标立即销毁一次，不缓存，重试可成功 |
 
-真实容器版本的 T02/T03/T08 需等 A 的 `DefaultBeanFactory` / `MiniApplicationContext` 合入后补充；当前先以 Scope/Lifecycle 独立单元测试证明本组件的规则。
+真实容器测试已落地。C 的 `ProxyFactory` 与 D 的统计装饰器尚未合入，测试中仅这两处使用测试替身；Scope、Lifecycle、Context、Factory、Registry 均为真实实现。
 
 ## 6. 设计文档交付
 
@@ -259,13 +264,13 @@ B 需要提供以下素材，最终由 D 汇总进 DOCX。
 
 ### 6.1 框架核心结构模型图
 
-见 [2.3 节草图](#23-框架核心结构草图设计文档素材待联调核对)。A/C/D 的具体实现合入后，需逐项核对：
+见 [2.3 节草图](#23-框架核心结构草图设计文档素材待联调核对)。A 的实现已合入并核对；C/D 合入后需再核对代理和统计两处：
 
-- `MiniApplicationContext` 是否只做统一入口并委托内部组件（外观）。
-- 外部 `getBean` 是否只经过一次 `MetricsBeanFactory`，内部递归是否绕过装饰器。
-- `DefaultBeanFactory` 是否只依赖 `Scope` / `LifecycleManager` / `ProxyFactory` 接口。
-- `Scope` 缓存的是否始终是 `ManagedBean.exposedObject`。
-- `LifecycleManager` 是否只接收原始 target。
+- [x] `MiniApplicationContext` 只做统一入口并委托内部组件（外观）。
+- [ ] 外部 `getBean` 是否只经过一次 `MetricsBeanFactory`，内部递归是否绕过装饰器（等 D）。
+- [x] `DefaultBeanFactory` 只依赖 `Scope` / `LifecycleManager` / `ProxyFactory` 接口。
+- [x] `Scope` 缓存的是 `ManagedBean.exposedObject`；`LifecycleManager` 只接收原始 target。
+- [x] A 的创建顺序与契约一致：`initialize → registerSingleton → createProxyIfNeeded`，代理失败时调用 `destroySingleton`。
 
 ### 6.2 框架层策略模式证据
 
@@ -369,19 +374,22 @@ Context 状态改为 CLOSED（A）
 - 代价：`ManagedBean` 必须同时保存两个引用，A 在创建和代理生成后组装。
 - 放弃的替代方案：只保存代理对象；`@Destroy` 会调用到代理，可能触发拦截器，且无法保证生命周期语义。
 
-### 6.6 真实容器测试设计（待 A 合入后落地）
+### 6.6 真实容器测试（已落地）
 
-以下是 T02/T03/T08 在真实 `MiniApplicationContext` 上的验收步骤，**当前尚未执行，不得写成已通过**。
+T02/T03/T08 已在真实 `MiniApplicationContext` + `DefaultBeanFactory` 上执行。Scope 和 Lifecycle 使用 B 的真实实现；C 的 `ProxyFactory` 与 D 的统计装饰器尚未合入，因此测试源码中使用受控测试替身，未进入生产代码。
 
-| 编号 | 步骤 | 断言 |
-| --- | --- | --- |
-| T02 | 注册一个 singleton 业务 Bean（带 `@Init`，接口方法可被增强）；`start()`；两次 `getBean(接口)` | 两次引用相同；构造器计数 1；`@Init` 计数 1；若经代理，两次都是同一代理 |
-| T03 | 注册 prototype Bean（带 `@Init`）；两次获取 | 引用不同；构造计数 2；`@Init` 计数 2；关闭容器后 `@Destroy` 不触发 |
-| T08 | 注册多个 singleton，分别带 `@Init`/`@Destroy`；`close()` | `@Init` 各一次；`@Destroy` 按创建逆序各一次；重复 `close()` 不再调用 |
-| T08 边界 | 某个 `@Destroy` 抛异常后关闭 | 其余单例仍被销毁；异常为 `LIFECYCLE_FAILED`，含 suppressed |
-| T08 边界 | 初始化抛异常的 Bean | 创建失败；不进入 singleton 缓存；再次获取会重新尝试 |
+| 编号 | 测试类 | 已验证的断言 | 状态 |
+| --- | --- | --- | --- |
+| T02 | `SingletonContainerTest` | 两次接口获取为同一 JDK 代理；构造/初始化各一次；关闭时原始目标销毁一次 | 通过 |
+| T02 边界 | `SingletonContainerTest` | 初始化失败不缓存，重复获取重新构造；代理失败立即销毁原始目标且可重试 | 通过 |
+| T03 | `PrototypeContainerTest` | 每次获取新对象并各自初始化；单例注入的原型保持创建时引用；关闭不销毁原型 | 通过 |
+| T08 | `LifecycleContainerTest` | 逆序销毁；重复 close 幂等；销毁失败继续清理并抛 `LIFECYCLE_FAILED` | 通过 |
 
-依赖：A 提供 `MiniApplicationContext` 和可注入的创建流程；C 提供代理；测试中使用最小测试 Bean，不复用业务模块。
+测试替身边界：
+
+- `ProxyFactory`：测试源码中的 JDK 代理工厂；只用于验证 Scope 缓存的是 `exposedObject`，不代表 C 的最终实现。
+- 统计装饰器：直通包装 + 零快照；只用于满足 Context 构造参数，不验证 D 的统计语义。
+- 所有 Bean 都是 `tests` 模块中的最小 fixture，不复用业务模块。
 
 ### 6.7 个人总结与 AI 辅助开发说明（待本人补充）
 
@@ -401,21 +409,32 @@ Context 状态改为 CLOSED（A）
 - [x] `PrototypeScopeTest`（T03 + 边界）
 - [x] `DefaultLifecycleManagerTest`（T08 + 边界）
 - [x] 项目根 `mvn clean verify` 通过，记录真实用例数
-- [ ] 与 A 核对 `Scope` / `LifecycleManager` 调用顺序和清理约定
-- [ ] 等待 A 容器合入后补 T02/T03/T08 真实容器测试
+- [x] 与 A 核对 `Scope` / `LifecycleManager` 调用顺序和清理约定
+- [x] A 容器合入后补 T02/T03/T08 真实容器测试
+
+### 7.0 联调记录（2026-12-10）
+
+- A 的 `feature/ioc-core` 已通过 PR #1 合入 `develop`（`440e862`）。
+- `feature/scope-lifecycle` 已快进合并 `develop`，本地与 A 的实现完成集成。
+- 核对结论：A 的 `DefaultBeanFactory` 按 `initialize → registerSingleton → createProxyIfNeeded` 调用，代理失败进入 `destroySingleton`，与 B 的契约一致。
+- 新增真实容器测试：`SingletonContainerTest`、`PrototypeContainerTest`、`LifecycleContainerTest`。
+- C/D 尚未合入：测试中仅 `ProxyFactory` 与统计装饰器使用测试替身，生产代码未引入替身。
 
 ### 7.1 实际执行结果（2026-12-10）
 
 ```text
 命令：mvn clean verify
 结果：BUILD SUCCESS
-测试：tests=38, failures=0, errors=0, skipped=0
+测试：tests=95, failures=0, errors=0, skipped=0
 
 其中 B 新增：
-  SingletonScopeTest              7 个用例（含 Scope + Lifecycle 组合、初始化失败不缓存）
-  PrototypeScopeTest              4 个用例（含 Scope + Lifecycle 组合）
+  SingletonScopeTest              7 个用例（Scope/Lifecycle 单元与组合）
+  PrototypeScopeTest              4 个用例
   DefaultLifecycleManagerTest    21 个用例
-  合计                           32 个用例
+  SingletonContainerTest          3 个用例（真实容器 T02）
+  PrototypeContainerTest          2 个用例（真实容器 T03）
+  LifecycleContainerTest          3 个用例（真实容器 T08）
+  合计                           40 个用例
 ```
 
 - 全部断言使用 JUnit 和计数器/事件列表，不依赖控制台输出。
@@ -426,7 +445,7 @@ Context 状态改为 CLOSED（A）
 
 | 风险/约定 | 处理 |
 | --- | --- |
-| A 的容器尚未合入 | 先实现并测试独立组件；不复制容器、不写临时替身生产代码 |
+| C/D 尚未合入 | 真实容器测试仅对 `ProxyFactory` 与统计装饰器使用测试替身；生产代码不引入替身 |
 | 生命周期回调继承语义未定义 | 本版只扫描当前类声明方法，文档中明确说明 |
 | `close()` 汇总异常的形式 | 第一个失败为 cause，其余 suppressed；消息含失败数量 |
 | 单线程限制 | 不使用并发容器，不承诺多线程正确性 |
