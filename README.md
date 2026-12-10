@@ -1,6 +1,6 @@
 # MiniSpring 综合大作业
 
-当前为**阶段零：公共工程骨架与接口设计**。已提供四模块 Maven 工程和跨成员契约；尚无具体容器、作用域策略、生命周期执行器、代理、统计装饰器或业务实现。现阶段构建成功只说明契约能编译、骨架检查通过，不能代表 T01—T18 功能验收通过。
+当前为 **A 成员 IoC 核心开发**：已实现注册表、默认工厂、构造器 DI、循环检测及显式组件 Context 的状态/委托逻辑。B/C/D 的作用域、生命周期、代理、统计具体实现和两套业务尚未合入；无参默认装配仍待对接。现有测试使用真实 A 代码及测试源码中的协作替身，不能代表完整框架或两套业务验收通过。
 
 ## 环境与构建
 
@@ -17,7 +17,7 @@ mvn -version
 mvn clean verify
 ```
 
-当前只运行 `minispring-tests` 中的 6 项骨架检查：2 项注解契约检查和 4 项直接模块依赖检查。其余模块没有测试，测试模块启用 `failIfNoTests=true`，不会把“测试一个也没发现”当作成功。`*Test`、`*Tests`、`Test*`、`*TestCase` 和 `*IT` 类名均纳入 Surefire，在 `test` 阶段运行；不要另加只运行部分功能的默认 profile。
+当前有 55 项测试：A 的 15 项独立注册表测试、25 项工厂协作测试、9 项 Context 协作测试，以及原有 6 项骨架检查。协作测试中的 B/C/D 组件均为测试替身。测试模块启用 `failIfNoTests=true`，不会把“测试一个也没发现”当作成功。`*Test`、`*Tests`、`Test*`、`*TestCase` 和 `*IT` 类名均纳入 Surefire，在 `test` 阶段运行；不要另加只运行部分功能的默认 profile。
 
 可选：用 PowerShell 7 在系统临时目录创建独立源码副本，再执行完整构建和依赖树检查。脚本不需要 Git 提交，也不复制 `.git` 或 `target`，不删除现有目录。
 
@@ -27,7 +27,7 @@ pwsh -NoProfile -File ./scripts/verify-clean.ps1
 # pwsh -NoProfile -File ./scripts/verify-clean.ps1 -OutputRoot D:/temp
 ```
 
-默认输出位于 `[System.IO.Path]::GetTempPath()` 返回目录下的 `minispring-stage0-<时间>-<随机后缀>/`，不依赖固定盘符；可通过 `-OutputRoot` 自定义。输出包含源码 SHA-256 清单、环境、完整日志、依赖树和 JUnit XML，脚本按本次实际发现的 Surefire 报告汇总测试数量。实际结果见 [阶段零构建记录](docs/阶段零构建记录.md)。
+默认输出位于 `[System.IO.Path]::GetTempPath()` 返回目录下的 `minispring-stage0-<时间>-<随机后缀>/`，不依赖固定盘符；可通过 `-OutputRoot` 自定义。沿用历史目录前缀，不代表测试仅限阶段零。脚本按实际 Surefire 报告汇总测试数量。A 的结果见 [IoC 设计与验证](docs/A_IoC核心设计说明.md)，历史结果见 [阶段零构建记录](docs/阶段零构建记录.md)。
 
 ## 实际工程结构
 
@@ -41,14 +41,16 @@ pwsh -NoProfile -File ./scripts/verify-clean.ps1
 │   ├── MiniSpring_分工.md               # 最新有效分工，按此维护所有权
 │   ├── 接口规范_阶段零.md
 │   ├── 需求核对与测试计划.md
-│   └── 阶段零构建记录.md
+│   ├── 阶段零构建记录.md
+│   └── A_IoC核心设计说明.md
 ├── minispring-core/
 │   ├── pom.xml
 │   └── src/main/java/edu/course/minispring/
 │       ├── api/                        # Context/Factory、ScopeType、统计快照
 │       ├── annotation/                 # Qualifier、Init、Destroy、Monitored
 │       ├── exception/                  # 框架异常和稳定错误码
-│       └── internal/                   # beans、context、scope、lifecycle、aop 契约
+│       ├── context/MiniApplicationContext.java # 显式协作构造，无参装配待完成
+│       └── internal/                   # beans/factory 已有 A 实现，其余为契约
 ├── demo-venue/
 │   ├── pom.xml
 │   └── src/main/java/edu/course/demo/venue/{api,notice}/
@@ -57,9 +59,9 @@ pwsh -NoProfile -File ./scripts/verify-clean.ps1
 │   └── src/main/java/edu/course/demo/library/{api,domain,event,notice}/
 ├── minispring-tests/
 │   ├── pom.xml
-│   └── src/test/java/edu/course/minispring/tests/scaffold/
-│       ├── ModuleDependencyBoundaryTest.java
-│       └── RuntimeAnnotationContractTest.java
+│   └── src/test/java/edu/course/minispring/tests/
+│       ├── scaffold/                   # 原有两个骨架测试类
+│       └── framework/ioc/              # A 的三个测试类及 IocTestSupport
 └── scripts/
     └── verify-clean.ps1
 ```
@@ -90,9 +92,9 @@ core 当前没有任何依赖；Enforcer 阻止其依赖 demo、测试模块、S
 
 ## 当前限制与后续演示
 
-- `ApplicationContext` 是公共接口；计划中的 `context.MiniApplicationContext` 具体类尚未创建，不能按任务书示例实例化容器。
+- `context.MiniApplicationContext` 已提供显式协作构造器，接收 Scope 映射、LifecycleManager、ProxyFactory、包装原始 BeanFactory 的 UnaryOperator 和读取对应统计快照的 Supplier。必须传入实际组件；测试替身只用于测试。现阶段没有无参构造器，任务书的 `new MiniApplicationContext()` 示例仍待 B/C/D 真实组件合入后装配。
 - 两个 demo 目前只有契约，**没有 main 入口或可运行的业务情境**，现阶段不提供虚构的业务启动命令。D 实现场地入口、E 完成图书装配后，分别提供实际验证的演示命令，由 A 更新 README。
-- T01—T18、补充异常测试、V01—V02、L01—L08 均尚未实现/运行；现有骨架测试不计入这些编号。
+- T01、T04—T07、重复注册及关闭后获取已在 A 的独立/替身协作测试中验证；真实组件联调仍待完成。其他成员编号及 V01—V02、L01—L08 未运行；现有替身不代替 B/C/D 的功能验收。
 - 暂不做选做扫描或命令队列；未来扫描只向同一注册表登记定义，复用既有创建、DI、生命周期和 AOP 流程。
 - 不做任务书范围之外的注入、容器扩展、类代理、事务、网络、持久化、前端、并发或额外业务。
 - 最终仍须按原始任务书交付 DOCX 与源码 ZIP；本阶段 Markdown 不替代最终设计报告，也未生成最终提交包。
