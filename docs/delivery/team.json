@@ -1,0 +1,13 @@
+{
+  "team": "豪情猫娘",
+  "major": "软件工程",
+  "course": "软件开发框架与设计模式实践",
+  "teacher": "待确认",
+  "members": [
+    {"role": "A", "name": "待确认", "student_id": "待确认", "contribution": "待确认", "summary": "待本人提交并确认"},
+    {"role": "B", "name": "待确认", "student_id": "待确认", "contribution": "待确认", "summary": "待本人提交并确认"},
+    {"role": "C", "name": "待确认", "student_id": "待确认", "contribution": "待确认", "summary": "待本人提交并确认"},
+    {"role": "D", "name": "待确认", "student_id": "待确认", "contribution": "待确认", "summary": "设计实现总结草稿见 D 说明第 7 节；个人体会与最终表述待本人确认"},
+    {"role": "E", "name": "待确认", "student_id": "待确认", "contribution": "待确认", "summary": "待本人提交并确认"}
+  ]
+}

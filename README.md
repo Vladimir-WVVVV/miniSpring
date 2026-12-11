@@ -1,5 +1,41 @@
 # MiniSpring 综合大作业
 
+## 当前集成状态与验收入口
+
+2026-12-11：已包含 A/B/C/D 的真实框架组件、完整场地登记，以及 E 的独立图书业务。当前实际执行 **139 项测试，失败 0、错误 0、跳过 0**，其中 D 新增 19 项。逐项映射见 [综合验收清单](docs/综合验收清单.md) 和 [机器可读证据](docs/交付验收证据.json)。**T18 图书真实容器装配仍缺证据，不能将测试全绿视为全部需求完成。** 本段随 D 的交付 PR 同步，最终由 A 审阅。
+
+环境要求为 JDK 21、Maven 3.8.6 及以上的 3.x。完整构建在项目根执行 `mvn clean verify`。本机曾遇到本地仓库不可写及 Central TLS 握手失败，实际验证使用临时镜像设置和已有本机缓存；设置不进入源码 ZIP，不修改 POM。
+
+完成构建后，在 Windows PowerShell 中运行真实组件装配的场地演示：
+
+```powershell
+java '-Dstdout.encoding=UTF-8' '-Dstderr.encoding=UTF-8' -cp 'minispring-core/target/classes;demo-venue/target/classes;minispring-tests/target/test-classes' edu.course.minispring.tests.integration.venue.VenueDemo
+```
+
+应输出 `场地已登记:A-801:教学楼 201`、登记数 1、五步 AOP 轨迹，以及获取统计 2/2/0。演示额外获取一次服务查询数量，因此是两次获取。Linux/macOS 的 classpath 分隔符改为 `:`。
+
+图书目前提供真实业务对象的独立测试入口：
+
+```powershell
+mvn -pl minispring-tests -am '-Dtest=BorrowPolicyRouterTest,LibraryBorrowFlowTest,BorrowEventTest,SmsNoticeAdapterTest' '-Dsurefire.failIfNoSpecifiedTests=false' test
+```
+
+仅运行 D 的场地和统计测试：
+
+```powershell
+mvn -pl minispring-tests -am '-Dtest=VenueServiceTest,MetricsBeanFactoryTest,MetricsContainerTest,VenueApplicationTest' '-Dsurefire.failIfNoSpecifiedTests=false' test
+```
+
+选择性测试参数仅允许没有匹配测试的依赖模块继续构建；最终交付仍完整执行 clean verify。图书生产 app 入口和 T18 容器/渠道切换/AOP 联调由 E 补齐，不提供不存在的启动命令。
+
+场地生产入口为 `VenueApplication.run(ApplicationContext)`，可执行 VenueDemo 位于测试模块，组装真实 A/B/C/D 组件。容器已有显式协作构造器，尚无无参默认装配，仍由 A 接入。业务生产源码不导入 core.internal，不使用固定零统计或直通代理占位实现。
+
+[D 设计说明](docs/D_场地与访问统计设计说明.md)介绍业务、装饰器及 19 项测试。[交付生成工具](docs/delivery/README.md)整理 DOCX、源码 ZIP、独立解压验证和总 ZIP。当前材料为待审版，尚需身份信息、实际贡献率、各人总结及 A/E 后续联调。
+
+## A 阶段历史记录
+
+以下保留 A 阶段的原始说明及执行数量；其中“当前”“尚未合入”等表述均指当时阶段。当前集成状态以上文及综合验收清单为准，历史记录不作为今天的功能缺失或执行结果。
+
 当前为 **A 成员 IoC 核心开发**：已实现注册表、默认工厂、构造器 DI、循环检测及显式组件 Context 的状态/委托逻辑。B/C/D 的作用域、生命周期、代理、统计具体实现和两套业务尚未合入；无参默认装配仍待对接。现有测试使用真实 A 代码及测试源码中的协作替身，不能代表完整框架或两套业务验收通过。
 
 ## 环境与构建
