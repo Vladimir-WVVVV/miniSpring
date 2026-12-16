@@ -13,6 +13,7 @@ import edu.course.minispring.internal.beans.DefaultBeanDefinitionRegistry;
 import edu.course.minispring.internal.context.ContextState;
 import edu.course.minispring.internal.factory.DefaultBeanFactory;
 import edu.course.minispring.internal.lifecycle.LifecycleManager;
+import edu.course.minispring.internal.scan.ComponentScanner;
 import edu.course.minispring.internal.scope.Scope;
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -52,6 +53,12 @@ public final class MiniApplicationContext implements ApplicationContext {
     public void register(String name, Class<?> type, ScopeType scope) {
         requireNew("register");
         registry.register(new BeanDefinition(name, type, scope));
+    }
+
+    @Override
+    public void scan(String basePackage) {
+        requireNew("scan");
+        new ComponentScanner(registry).scan(basePackage);
     }
 
     @Override
