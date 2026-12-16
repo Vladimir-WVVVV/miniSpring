@@ -1,7 +1,7 @@
 {
-  "collected_at": "2026-12-11T22:33:55+08:00",
+  "collected_at": "2026-12-16T22:08:53+08:00",
   "totals": {
-    "tests": 139,
+    "tests": 147,
     "failures": 0,
     "errors": 0,
     "skipped": 0
@@ -14,7 +14,7 @@
       "skipped": 0,
       "name": "edu.course.minispring.tests.business.event.BorrowEventTest",
       "timestamp": null,
-      "sha256": "b872e10c1b9d4b3d497a381cbb0a5d8373aeb0fce9c210b4b5c8229d6738e5fd",
+      "sha256": "a2e03287d2f2388ffcf49e4ef7fbcc035376589d48d6273f3d0c1c317c85d329",
       "methods": [
         "failedBorrowPublishesNoSuccessEvent",
         "auditRecordsTheSameSuccessfulRecord",
@@ -28,7 +28,7 @@
       "skipped": 0,
       "name": "edu.course.minispring.tests.business.library.BorrowPolicyRouterTest",
       "timestamp": null,
-      "sha256": "8a69ea7b638ed2c651af12c19efff998cd3e1447e1012fda8f8b40433ee0ce9d",
+      "sha256": "3bfc366382ce4211d0a3418108833e6f9cb15325ff0837082a105f1cf06595f9",
       "methods": [
         "teacherPolicyReturnsThirtyDays",
         "studentPolicyReturnsFourteenDays",
@@ -42,7 +42,7 @@
       "skipped": 0,
       "name": "edu.course.minispring.tests.business.library.LibraryBorrowFlowTest",
       "timestamp": null,
-      "sha256": "79f1990c1d18bbb9f62a02be23cfd0562f93dd30136c69a5a7e4b67e55fe5d0b",
+      "sha256": "2797f99ee80dba89bd636ea910f480edd62a26177f84e5e3a90b7461ba49597a",
       "methods": [
         "teacherBorrowsThirtyDays",
         "maintenanceBookRejectsBorrowAndNothingChanges",
@@ -63,7 +63,7 @@
       "skipped": 0,
       "name": "edu.course.minispring.tests.business.sms.SmsNoticeAdapterTest",
       "timestamp": null,
-      "sha256": "266286c218fd91947d6f0f1f1bdf8d9b1a1580e7d9dfa35240f515f1e9590a59",
+      "sha256": "30b8c98ee99f964845222369ee127eb52c9cbd957c0c06ea9be45926a45ed88b",
       "methods": [
         "smsChannelSendsOnceWithCorrectRecipientAndMessage",
         "adapterDelegatesToLegacyClient",
@@ -77,7 +77,7 @@
       "skipped": 0,
       "name": "edu.course.minispring.tests.business.venue.VenueServiceTest",
       "timestamp": null,
-      "sha256": "77685c79c02f02f86762e6853508b7fd41b028a415ebb53f950df07432e146b7",
+      "sha256": "575e4da4f1cb693cd1663b920ab0c299c87a16d04070fec173bb1ed7b6fcbe21",
       "methods": [
         "v01RecordsTheExactRegistrationAndSendsTheReturnedReceiptOnce",
         "eachCallAppendsARecordWithoutAddingConflictRules",
@@ -92,7 +92,7 @@
       "skipped": 0,
       "name": "edu.course.minispring.tests.framework.aop.JdkProxyFactoryTest",
       "timestamp": null,
-      "sha256": "36ead41219dbb3bbcc1e5732d1e2705d8d8970cb8352b27079fd5fd74932f7e3",
+      "sha256": "a5e4a90bd0047e2161680fabbd09f8fb93a0057fd66e639f348410ff42c9341e",
       "methods": [
         "contextInjectsExposedProxyAndConcreteLookupFailsClearly",
         "eachProxyCallGetsAnIndependentInvocationContext",
@@ -109,7 +109,7 @@
       "skipped": 0,
       "name": "edu.course.minispring.tests.framework.ioc.DefaultBeanDefinitionRegistryTest",
       "timestamp": null,
-      "sha256": "49d766e50cdb4141a9d2b4a67c4bba79d3086b128fcb4ba5d5ae0fe5dac8f88f",
+      "sha256": "26f09cc97dbad69817122ee2581186074f723dcc6935c4824a36bb0792e22ae7",
       "methods": [
         "missingNameFailsRatherThanMatchingAnotherName",
         "missingMetadataIsRejected",
@@ -135,7 +135,7 @@
       "skipped": 0,
       "name": "edu.course.minispring.tests.framework.ioc.DefaultBeanFactoryTest",
       "timestamp": null,
-      "sha256": "7a3079773f5c3adc8fe38f8a80c0a5dc9b97fd3c9765655d0a058e886f2b011a",
+      "sha256": "bf1db373f3407bfec8a05a9153015fc19039e027fb63e78e9b87e91771f2b1f1",
       "methods": [
         "cleanupFailureIsSuppressedWithoutReplacingTheProxyFailure",
         "missingDependencyIsNotAutomaticallyRegisteredOrInjectedAsNull",
@@ -171,7 +171,7 @@
       "skipped": 0,
       "name": "edu.course.minispring.tests.framework.ioc.MiniApplicationContextTest",
       "timestamp": null,
-      "sha256": "7ecd5576e2c3e4b8f1ad36a3717ed73d88cb32d579dd63f3da4dbc2f76a60b9f",
+      "sha256": "7a01128207ac56f8e4c7525b0d52c1c268004d25a43d31b550dde2ab72f6581b",
       "methods": [
         "registrationIsForbiddenAfterStartAndAfterClose",
         "recursiveDependencyLookupsBypassTheExternalDecorator",
@@ -191,7 +191,7 @@
       "skipped": 0,
       "name": "edu.course.minispring.tests.framework.lifecycle.DefaultLifecycleManagerTest",
       "timestamp": null,
-      "sha256": "58e38a7a54d28c0fa22537ec5741502af1f3d8a3ad33bb420679302e36942d1d",
+      "sha256": "f29aa2378c1e26f8e057b76ccafbe6429174fe502606b78dd32e672e81cc3cc0",
       "methods": [
         "closeStaysClosedAfterFailureAndDoesNotRetryDestruction",
         "closeContinuesAfterDestroyFailuresAndAggregatesThem",
@@ -223,7 +223,7 @@
       "skipped": 0,
       "name": "edu.course.minispring.tests.framework.lifecycle.LifecycleContainerTest",
       "timestamp": null,
-      "sha256": "0e69c389898796caeb6a39019ba2e809a68b384ea176e61dafac3e8a58858da1",
+      "sha256": "785575ef60e2ba8d2125cf2674f8d5a8fa35c7751d2e28b08de70edee71be007",
       "methods": [
         "t08CloseIsIdempotent",
         "t08DestroyFailureDoesNotStopRemainingCleanupAndIsReported",
@@ -237,7 +237,7 @@
       "skipped": 0,
       "name": "edu.course.minispring.tests.framework.metrics.MetricsBeanFactoryTest",
       "timestamp": null,
-      "sha256": "186a57307d84941822d68e0177f4793bc35d12750d1c235e4481867099ca2c71",
+      "sha256": "40357c153c024a5165bb1e90aa672ab20cc25e24005e6bcdbe472c67c1f513de",
       "methods": [
         "t12TwoSuccessesAndOneFailureCountEachOverloadOnce",
         "decoratorsMaintainIndependentCounters",
@@ -254,7 +254,7 @@
       "skipped": 0,
       "name": "edu.course.minispring.tests.framework.metrics.MetricsContainerTest",
       "timestamp": null,
-      "sha256": "4546706269b1c92ef120877c72be5a063246cee85492cf9a6b3ed3b52c23b95f",
+      "sha256": "2a01117ed22706311e62aae4ccef9f440b86f73827da5d5a92f6452bba2fd719",
       "methods": [
         "t12RealContainerCountsTwoSuccessesAndOneFailure",
         "concreteProxyTypeMismatchIsAFailedLookupAndDoesNotExposeTheTarget",
@@ -264,13 +264,30 @@
       ]
     },
     {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "edu.course.minispring.tests.framework.scan.ComponentScanTest",
+      "timestamp": null,
+      "sha256": "be382d0aea07875814cc91cdb5a594f461ed1ae98582389c449ea9c51415982b",
+      "methods": [
+        "missingPackageFailsExplicitly",
+        "duplicateSimpleNamesAcrossPackagesAreRejected",
+        "scanIsOnlyAllowedInNewState",
+        "scannedBeansHaveSameInitAndProxyBehaviorAsExplicitRegistration",
+        "scanRejectsNameRegisteredExplicitlyBeforeScan",
+        "scanRegistersAnnotatedConcreteClassesAndResolvesDependencies"
+      ]
+    },
+    {
       "tests": 2,
       "failures": 0,
       "errors": 0,
       "skipped": 0,
       "name": "edu.course.minispring.tests.framework.scope.PrototypeContainerTest",
       "timestamp": null,
-      "sha256": "52560655c3f7e968079654fcf3791275eb30d2b766a10107a8a3dad7b245aad0",
+      "sha256": "4738d67f44d12c98fe4564c70efe4af4e258397d6bc8092008682cac83f0c9e0",
       "methods": [
         "singletonKeepsThePrototypeObtainedAtItsOwnCreationTime",
         "t03EveryRequestBuildsAndInitializesANewPrototype"
@@ -283,7 +300,7 @@
       "skipped": 0,
       "name": "edu.course.minispring.tests.framework.scope.PrototypeScopeTest",
       "timestamp": null,
-      "sha256": "446c34f4e602aa1b885ec86df7a650fd392da16a3375f794342df8d1c19856ff",
+      "sha256": "b5b19729684e2d429fbf284b61ad3f98bde40a759238bb67258a3d737be9fc3b",
       "methods": [
         "clearDoesNotAffectLaterCreations",
         "everyCreatedPrototypeIsInitializedButNeverDestroyedByContainer",
@@ -298,7 +315,7 @@
       "skipped": 0,
       "name": "edu.course.minispring.tests.framework.scope.SingletonContainerTest",
       "timestamp": null,
-      "sha256": "ce8b6ec30f65a8defa164fa9098b3a2baacda548f7166a0b393a0344eda05e68",
+      "sha256": "f78e7d45a210ee5f8cb4584e46607e75a7f80f465c803e4158490aefc26b2e29",
       "methods": [
         "t02SingletonIsBuiltAndInitializedOnceAndReturnsTheSameProxy",
         "t02InitializationFailureIsNotCachedAndRetryCreatesANewTarget",
@@ -312,7 +329,7 @@
       "skipped": 0,
       "name": "edu.course.minispring.tests.framework.scope.SingletonScopeTest",
       "timestamp": null,
-      "sha256": "96784820c8eb2363f6ad98c2afc67fb10c94ff4df031d7cdb43b88a01fc4dd6c",
+      "sha256": "dc441decd85cd00535708840f6c7d7c7b57027d144f7d2964f99bcde4c832b01",
       "methods": [
         "differentBeanNamesAreCreatedIndependently",
         "clearReleasesReferencesWithoutInvokingCallbacks",
@@ -324,13 +341,26 @@
       ]
     },
     {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "edu.course.minispring.tests.integration.library.LibraryIntegrationTest",
+      "timestamp": null,
+      "sha256": "56f6ca34240f6df5d5770241d39b8da8e88d11c1bf9df02a64d89a3fccd329f0",
+      "methods": [
+        "emailAssemblyBorrowsThroughProxyWithAopTrace",
+        "smsAssemblyBorrowsThroughLegacyClient"
+      ]
+    },
+    {
       "tests": 4,
       "failures": 0,
       "errors": 0,
       "skipped": 0,
       "name": "edu.course.minispring.tests.integration.venue.VenueApplicationTest",
       "timestamp": null,
-      "sha256": "16feb23aa79731e4e6f1fd04dafc9c02b338dc489efa772d758c05d8ceb3faf1",
+      "sha256": "6d87d2f400301f77b01f002dc011271c650c1fa3d38f39c4ec1d9afe1bb638df",
       "methods": [
         "businessFailureIsUnwrappedAndDoesNotBecomeALookupFailure",
         "t14V02BothLookupFormsReturnTheSameFinalProxyAndEachCallExecutesOnce",
@@ -345,7 +375,7 @@
       "skipped": 0,
       "name": "edu.course.minispring.tests.scaffold.ModuleDependencyBoundaryTest",
       "timestamp": null,
-      "sha256": "018a95d0db027376136d587caa1f2e69fe7e7497c396868047c155c6ff323b58",
+      "sha256": "3b02904a87ffb3811426c77d76039fd1786fe00e2f5cea2fc97912d5663c58ec",
       "methods": [
         "directDependenciesRespectOwnershipBoundaries()[1]",
         "directDependenciesRespectOwnershipBoundaries()[2]",
@@ -360,7 +390,7 @@
       "skipped": 0,
       "name": "edu.course.minispring.tests.scaffold.RuntimeAnnotationContractTest",
       "timestamp": null,
-      "sha256": "6df415b33d591b66a77899b4200521ce4c0dcb144954aaec26891108ed94a116",
+      "sha256": "4ad91861d20d763dab8ed157e09c8be21baa6bbde997205c242626070a8510dc",
       "methods": [
         "fourAnnotationsHaveTheRequiredRetentionAndTargets",
         "runtimeConsumersCanReadAnnotationsFromActualDeclarations"
@@ -561,6 +591,20 @@
       "requirement": "关闭后获取拒绝并计外部失败",
       "witnesses": [
         "framework.metrics.MetricsContainerTest#bothLookupFormsBeforeStartAndAfterCloseCountAsFailures"
+      ]
+    },
+    {
+      "id": "选做扫描",
+      "owner": "B",
+      "status": "通过",
+      "requirement": "@Component 目录扫描只登记定义并复用现有创建流程",
+      "witnesses": [
+        "framework.scan.ComponentScanTest#scanRegistersAnnotatedConcreteClassesAndResolvesDependencies",
+        "framework.scan.ComponentScanTest#scannedBeansHaveSameInitAndProxyBehaviorAsExplicitRegistration",
+        "framework.scan.ComponentScanTest#scanIsOnlyAllowedInNewState",
+        "framework.scan.ComponentScanTest#duplicateSimpleNamesAcrossPackagesAreRejected",
+        "framework.scan.ComponentScanTest#scanRejectsNameRegisteredExplicitlyBeforeScan",
+        "framework.scan.ComponentScanTest#missingPackageFailsExplicitly"
       ]
     },
     {

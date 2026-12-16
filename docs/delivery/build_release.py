@@ -43,6 +43,7 @@ ROWS = [
     ("T18", "E", "待验收", "未发现图书生产 app 与真实容器集成测试，不能用手工业务装配替代", []),
     ("补充1", "A", "通过", "重复注册拒绝且不覆盖", ["framework.ioc.MiniApplicationContextTest#duplicateRegistrationIsRejectedWithoutOverwritingTheOriginal"]),
     ("补充2", "A/D", "通过", "关闭后获取拒绝并计外部失败", ["framework.metrics.MetricsContainerTest#bothLookupFormsBeforeStartAndAfterCloseCountAsFailures"]),
+    ("选做扫描", "B", "通过", "@Component 目录扫描只登记定义并复用现有创建流程", ["framework.scan.ComponentScanTest#scanRegistersAnnotatedConcreteClassesAndResolvesDependencies", "framework.scan.ComponentScanTest#scannedBeansHaveSameInitAndProxyBehaviorAsExplicitRegistration", "framework.scan.ComponentScanTest#scanIsOnlyAllowedInNewState", "framework.scan.ComponentScanTest#duplicateSimpleNamesAcrossPackagesAreRejected", "framework.scan.ComponentScanTest#scanRejectsNameRegisteredExplicitlyBeforeScan", "framework.scan.ComponentScanTest#missingPackageFailsExplicitly"]),
     ("V01", "D", "通过", "固定输入、记录、回执与邮件", ["integration.venue.VenueApplicationTest#t14V01ApplicationRegistersBothChannelsAndSelectsEmailWithQualifier"]),
     ("V02", "D", "通过", "两次获取同一最终代理", ["integration.venue.VenueApplicationTest#t14V02BothLookupFormsReturnTheSameFinalProxyAndEachCallExecutesOnce"]),
     ("L01", "E", "通过", "学生借阅 14 天、状态、记录与事件", ["business.library.LibraryBorrowFlowTest#studentBorrowsFourteenDaysAndBookBecomesBorrowed", "business.event.BorrowEventTest#successNotifiesAndAuditsExactlyOnce"]),

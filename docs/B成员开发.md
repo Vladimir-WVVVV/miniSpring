@@ -17,7 +17,8 @@
 - 单例按成功初始化顺序逆序销毁、销毁失败继续清理、重复关闭幂等。
 - 代理生成失败后的单例清理入口。
 - 对应的框架单元测试（T02、T03、T08）和边界测试。
-- 设计文档中的框架核心结构模型图、框架层策略模式、作用域/生命周期执行规则。
+- 设计文档中的框架核心结构模型图、框架层策略模式、作用域/生命周期执行规则及异常清理。
+- 进阶选做：按任务书 §3.2 实现限定范围的 `@Component` 目录扫描（`Component` 注解、`ComponentScanner`、`ApplicationContext/MiniApplicationContext.scan`）与 `ComponentScanTest`，仍只做定义发现与登记，复用现有创建流程。
 
 ### 1.2 我不负责什么
 
@@ -25,7 +26,7 @@
 - JDK 代理、拦截器、`@Monitored`（C）。
 - `MetricsBeanFactory`、访问统计（D）。
 - 场地/图书业务和装配（D/E）。
-- 不修改 POM、README、公共接口签名，不越界重构其他成员文件。
+- 不修改 POM、README、公共接口签名，不越界重构其他成员文件（进阶选做 `scan` 入口扩展已获 A 同意，仅新增方法，不改变既有签名）。
 
 ## 2. 文件结构
 
@@ -99,6 +100,7 @@ flowchart TB
         Factory["DefaultBeanFactory（A）<br/>实现 BeanFactory<br/>创建、构造器 DI、循环依赖检测"]
         Registry["BeanDefinitionRegistry（A）<br/>按名称 / 类型查找 BeanDefinition"]
         Definition["BeanDefinition（A）<br/>name / beanClass / scope"]
+        Scanner["ComponentScanner（进阶选做）<br/>只发现 @Component 并登记定义"]
         Scope["«interface» Scope（B）<br/>get(name, creator) / clear()"]
         Singleton["SingletonScope（B）<br/>缓存 ManagedBean"]
         Prototype["PrototypeScope（B）<br/>每次调用 creator"]
@@ -116,6 +118,8 @@ flowchart TB
     Ctx -->|"创建 registry 并注入工厂；提供状态查询"| Factory
     Factory --> Registry
     Registry --> Definition
+    Ctx -->|"scan(basePackage)（仅 NEW）"| Scanner
+    Scanner -->|"registry.register"| Registry
     Factory -->|"按 ScopeType 选择策略"| Scope
     Scope -.->|"实现"| Singleton
     Scope -.->|"实现"| Prototype
@@ -140,6 +144,7 @@ flowchart TB
 - `Scope` 是策略接口，`SingletonScope` / `PrototypeScope` 分别实现缓存复用与每次新建规则；缓存的是 `ManagedBean`，其中 `exposedObject` 是最终对外对象。
 - `LifecycleManager` 只接触原始 `target`；`DefaultLifecycleManager` 通过反射读取业务 Bean 上的 `@Init` / `@Destroy`。
 - `ProxyFactory` 的 `JdkProxyFactory` 在目标初始化成功后由工厂调用；未命中 `@Monitored` 时原样返回 target。
+- 进阶选做的 `ComponentScanner` 只通过 `MiniApplicationContext.scan`（仅 NEW 状态）发现直接标注 `@Component` 的具体类并调用同一个 `BeanDefinitionRegistry.register`，不创建对象、不执行生命周期、不生成代理；后续创建/DI/Scope/Lifecycle/AOP 流程不变。
 - 本图只表示静态结构与依赖；注册→查找→创建→初始化→代理→销毁的运行时先后顺序见 6.4 执行模型，不要用结构图代替时序图。
 
 ## 3. 行为规格
@@ -408,7 +413,7 @@ T02/T03/T08 已在真实 `MiniApplicationContext` + `DefaultBeanFactory` 上执�
 
 ### 6.7 个人总结与 AI 辅助开发说明
 
-> 以下为 B 的设计实现总结、AI 辅助开发说明与体会草稿，供最终 DOCX 第 9 节使用；姓名、学号与最终贡献率由本人和 D 按实际成果确认后填入 `docs/delivery/team.json`（不使用计划比例 19%）。
+> 以下为 B 的设计实现总结、AI 辅助开发说明与体会草稿，供最终 DOCX 第 9 节使用；姓名、学号与最终贡献率由本人和 D 按实际成果确认后填入 `docs/delivery/team.json`（B 承担进阶选做扫描后计划估算调整为 21%，原计划为 19%；最终实际贡献率仍须全组按成果核对，不用计划比例代填实际值）。
 
 #### 6.7.1 设计实现总结
 
@@ -437,11 +442,11 @@ T02/T03/T08 已在真实 `MiniApplicationContext` + `DefaultBeanFactory` 上执�
 
 通过这次分工，我体会到“作用域/生命周期”看起来只是几行缓存和回调，真正的难点在边界和失败路径：什么时候不缓存、销毁按什么顺序、失败后如何继续清理并保留原始异常、原始对象和代理对象分别交给谁，这些规则必须在接口契约里先讲清楚，才能和 A/C/D 并行实现并顺利集成。策略模式让 singleton/prototype 的差异被限制在两个小类中，`DefaultLifecycleManager` 则把反射校验、顺序管理和异常汇总集中在一处，测试写起来也更容易定位问题。
 
-不足或后续可改进之处：当前实现只保证单线程正确性，未做并发控制；生命周期回调只支持当前类声明的方法，未定义父类继承语义；校验规则较严格（public、无参、void、每类最多一个），如需兼容更多写法需要扩展规则并同步测试；尚未实现 `@Component` 自动扫描，按分工只做显式注册（未来扫描只是新增 `BeanDefinition` 来源，复用同一个 Registry 即可）。本人实际贡献率待与组内按最终成果核对确认。
+不足或后续可改进之处：当前实现只保证单线程正确性，未做并发控制；生命周期回调只支持当前类声明的方法，未定义父类继承语义；校验规则较严格（public、无参、void、每类最多一个），如需兼容更多写法需要扩展规则并同步测试；已实现限定范围的 `@Component` 自动扫描（进阶选做），但只支持普通编译输出目录、不扫 JAR，且不做 `@Autowired`/`@ComponentScan` 等扩展。本人实际贡献率待与组内按最终成果核对确认。
 
 #### 6.7.5 给 D 汇总的精简版（可直接替换 `team.json` 中 B 的 summary）
 
-> 负责 MiniSpring 作用域与生命周期：实现 `SingletonScope`/`PrototypeScope`（策略模式，先查—建—成功再写，避免递归创建重入）、`ManagedBean` 区分原始 target 与对外 exposedObject、`DefaultLifecycleManager`（校验并执行 `@Init`/`@Destroy`，按初始化完成顺序逆序销毁，失败继续清理并汇总异常，`destroySingleton` 先移除登记保证最多一次），以及 T02/T03/T08 单元与真实容器测试。与 A 核对创建/代理失败清理调用时序，与 C/D 合入后的实际实现核对框架核心结构图。使用 AI 辅助代码与文档草稿，通过对照接口规范、阅读代码和 `mvn clean verify` 结果核对。体会是作用域/生命周期的关键在于缓存边界与失败路径；目前为单线程实现、仅支持当前类声明的回调、不做自动扫描。
+> 负责 MiniSpring 作用域与生命周期：实现 `SingletonScope`/`PrototypeScope`（策略模式，先查—建—成功再写，避免递归创建重入）、`ManagedBean` 区分原始 target 与对外 exposedObject、`DefaultLifecycleManager`（校验并执行 `@Init`/`@Destroy`，按初始化完成顺序逆序销毁，失败继续清理并汇总异常，`destroySingleton` 先移除登记保证最多一次），以及 T02/T03/T08 单元与真实容器测试。并实现进阶选做的限定范围 `@Component` 目录扫描（`Component`、`ComponentScanner`、`MiniApplicationContext.scan`），只登记定义并复用现有创建流程。与 A 核对创建/代理失败清理调用时序，与 C/D 合入后的实际实现核对框架核心结构图。使用 AI 辅助代码与文档草稿，通过对照接口规范、阅读代码和 `mvn clean verify` 结果核对。体会是作用域/生命周期的关键在于缓存边界与失败路径；目前为单线程实现、仅支持当前类声明的回调。
 
 ## 7. 今日完成清单
 
@@ -505,6 +510,17 @@ T02/T03/T08 已在真实 `MiniApplicationContext` + `DefaultBeanFactory` 上执�
 - B 的容器测试仍保留 `ProxyFactory` 与统计装饰器测试替身以隔离验证 Scope/Lifecycle 契约；生产装配使用 C 的 `JdkProxyFactory` 与 D 的 `MetricsBeanFactory`。
 - 已按最终代码核对 2.3 节框架核心结构模型图的依赖箭头与 6.1 节清单。
 
+### 7.3 进阶选做扫描复验（2026-12-16）
+
+在 `feature/component-scan` 分支新增 `@Component` 扫描实现与 `ComponentScanTest`（6 个用例）后执行：
+
+```text
+命令：mvn clean verify
+结果：BUILD SUCCESS
+测试：tests=147, failures=0, errors=0, skipped=0
+其中新增 ComponentScanTest：6 个用例，全部通过
+```
+
 ## 8. 风险与约定
 
 | 风险/约定 | 处理 |
@@ -514,3 +530,38 @@ T02/T03/T08 已在真实 `MiniApplicationContext` + `DefaultBeanFactory` 上执�
 | `close()` 汇总异常的形式 | 第一个失败为 cause，其余 suppressed；消息含失败数量 |
 | 单线程限制 | 不使用并发容器，不承诺多线程正确性 |
 | 文件所有权 | 只改 B 名下文件；公共契约变更先与 A 协商 |
+
+## 9. 进阶选做：限定范围 `@Component` 自动扫描
+
+依据任务书 §3.2 实现，定位是**新增 BeanDefinition 来源**，不改变创建、DI、Scope、Lifecycle、AOP 现有流程。
+
+### 9.1 新增/修改文件
+
+| 文件 | 说明 |
+| --- | --- |
+| `annotation/Component.java` | 新增；`@Retention(RUNTIME)`、`@Target(TYPE)`，仅类上直接标注有效 |
+| `internal/scan/ComponentScanner.java` | 新增；递归扫描普通编译输出目录（`file:` 协议）下的 `.class` 文件，发现具体可实例化类并调用 `BeanDefinitionRegistry.register` |
+| `api/ApplicationContext.java` | 经 A 同意扩展公共入口，增加 `scan(String basePackage)` |
+| `context/MiniApplicationContext.java` | 实现 `scan`：先 `requireNew("scan")`，再委托 `ComponentScanner` |
+| `tests/framework/scan/ComponentScanTest.java` 及 fixture | 新增 6 个验证用例 |
+
+### 9.2 规则与边界
+
+- 只识别类上直接标注的 `@Component`；组合注解、继承注解和属性配置不支持。
+- 跳过接口、抽象类、枚举、注解、数组、基本类型、匿名/局部类及非静态内部类；具体类的构造器合法性仍由现有 `DefaultBeanDefinitionRegistry` 校验。
+- Bean 名称取类简单名首字母小写（如 `VenueStore` → `venueStore`），默认注册为 `ScopeType.SINGLETON`。
+- 仅允许在 `NEW` 状态调用；`RUNNING`/`CLOSED` 下抛 `INVALID_STATE`。
+- 只扫描 `file:` 普通目录，`jar:` 等 URL 跳过；找不到包目录时明确抛 `INVALID_BEAN_DEFINITION`；扫描顺序按路径排序保证确定性。
+- 统一调用现有 `registry.register(new BeanDefinition(...))`；重名（扫描内部或与显式注册冲突）沿用 `DUPLICATE_BEAN`，不覆盖。
+- 扫描器不直接创建对象、不执行 `@Init`、不生成 AOP 代理；后续获取仍走 `DefaultBeanFactory → Scope → Lifecycle → ProxyFactory`。
+
+### 9.3 验证证据（`ComponentScanTest`，6 项）
+
+| 测试方法 | 验证内容 |
+| --- | --- |
+| `scanRegistersAnnotatedConcreteClassesAndResolvesDependencies` | 扫描 fixture 包及子包；按类型获取 `@Monitored` Bean 得到 JDK 代理并执行日志/计时链；构造器 DI 注入代理；`@Init` 一次、单例复用同一代理、关闭时 `@Destroy` 一次；未标注类不注册 |
+| `scannedBeansHaveSameInitAndProxyBehaviorAsExplicitRegistration` | 扫描注册与手工 `register` 的构造/初始化/销毁次数、代理类型、调用轨迹和返回值完全一致 |
+| `scanIsOnlyAllowedInNewState` | `start()` 后和 `close()` 后调用 `scan` 均抛 `INVALID_STATE` |
+| `duplicateSimpleNamesAcrossPackagesAreRejected` | 不同子包中简单名相同的类扫描时抛 `DUPLICATE_BEAN` |
+| `scanRejectsNameRegisteredExplicitlyBeforeScan` | 扫描结果与显式注册重名时抛 `DUPLICATE_BEAN` |
+| `missingPackageFailsExplicitly` | 不存在的扫描包抛 `INVALID_BEAN_DEFINITION` |

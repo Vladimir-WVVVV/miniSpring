@@ -4,7 +4,7 @@
 
 ## 1. 实现范围与当前结论
 
-D 已实现场地登记、内存存储、模拟校园通知和邮件通知、公开 API 业务装配，以及 core 中的 BeanFactory 访问统计装饰器。新增 19 项自动化测试；当前全组实际执行 139 项，失败、错误、跳过均为 0。该数量包含其他成员已有测试，不等于所有验收条目均已闭环。
+D 已实现场地登记、内存存储、模拟校园通知和邮件通知、公开 API 业务装配，以及 core 中的 BeanFactory 访问统计装饰器。新增 19 项自动化测试；截至 2026-12-16 全组实际执行 147 项（含 B 新增的 `ComponentScanTest` 6 项），失败、错误、跳过均为 0。该数量包含其他成员已有测试，不等于所有验收条目均已闭环。
 
 场地与统计集成测试使用真实的 MiniApplicationContext、DefaultBeanFactory、SingletonScope、PrototypeScope、DefaultLifecycleManager、JdkProxyFactory 和 MetricsBeanFactory。框架测试替身不参与本轮场地集成。失败通知用例仅替换业务通知渠道。
 

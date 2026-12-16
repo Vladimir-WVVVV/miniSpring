@@ -1,6 +1,6 @@
     # MiniSpring 综合大作业：五人分工与进度安排（最终版）
 
-版本：2026 年 12 月 9 日｜适用于已完成阶段零的公共工程骨架。
+版本：2026 年 12 月 9 日｜2026-12-16 更新：B 完成进阶选做 `@Component` 扫描后同步职责、代码所有权与计划工作量估算｜适用于已完成阶段零的公共工程骨架。
 
 依据：老师发布的 `miniSpring_综合大作业任务书.docx`、现有阶段零接口规范及小组最新分工决定。本文件替代此前五人分工中的人员职责、测试归属和分支安排；已确定的技术接口及模块架构保持不变。
 
@@ -12,13 +12,13 @@
 
 | 成员 | 姓名 | 核心开发职责 | 测试主责 | 设计模式应用 | 预估综合工作量 |
 | --- | --- | --- | --- | --- | --- |
-| A（组长） | 待填 | IoC 核心、注册查找、构造器 DI、循环依赖、容器入口与统一装配 | T01、T04—T07、两项补充异常测试 | 工厂思想、外观 | 21% |
-| B | 待填 | singleton/prototype、生命周期、目标与代理记录、缓存与销毁 | T02、T03、T08 | 策略（框架层） | 19% |
-| C | 待填 | JDK 动态代理、日志与耗时拦截器、责任链 | T09—T11 | 代理、责任链 | 19% |
+| A（组长） | 待填 | IoC 核心、注册查找、构造器 DI、循环依赖、容器入口与统一装配；审核 B 的扫描入口扩展 | T01、T04—T07、两项补充异常测试 | 工厂思想、外观 | 20% |
+| B | 待填 | singleton/prototype、生命周期、目标与代理记录、缓存与销毁；进阶选做 `@Component` 目录扫描（`@Component`、`ComponentScanner`、`ctx.scan`） | T02、T03、T08；`ComponentScanTest` 6 项 | 策略（框架层）；选做扫描不计入十一处必做模式 | 21% |
+| C | 待填 | JDK 动态代理、日志与耗时拦截器、责任链 | T09—T11 | 代理、责任链 | 18% |
 | D | 待填 | 完整场地登记系统、Bean 访问统计装饰器、综合验收与文档打包 | T12—T14、V01—V02 | 装饰器 | 20% |
 | E | 待填 | 完整图书借阅系统，包括事件、通知、短信适配及装配 | T15—T18、L01—L08 | 策略（业务层）、状态、模板方法、观察者、适配器 | 21% |
 
-共十一处必做设计模式应用、T01—T18、至少两项补充异常测试及两套业务场景。工作量比例仅为计划估算，包含开发难度、测试、联调及文档，不是实测工时或最终个人贡献率。周日按真实成果核对贡献率，总和为 100%。E 的业务代码量可能较大，优先保证其必做功能，不再额外分配全组文档或打包工作；D 的综合验收职责用于平衡场地业务较轻的工作量。
+共十一处必做设计模式应用、T01—T18、至少两项补充异常测试及两套业务场景；进阶选做组件扫描不计入十一处必做模式。工作量比例仅为**计划估算**，包含开发难度、测试、联调及文档，不是实测工时或最终个人贡献率。B 完成进阶选做扫描后（新增约 223 行生产代码、280 行测试与 fixture 及配套文档），计划估算由 19% 调整为 21%，相应将 A 由 21% 调整为 20%、C 由 19% 调整为 18%；调整仅用于重平衡计划估算，最终实际贡献率仍需全组按真实成果核对并合计为 100%。E 的业务代码量可能较大，优先保证其必做功能，不再额外分配全组文档或打包工作；D 的综合验收职责用于平衡场地业务较轻的工作量。
 
 ## 二、成员详细任务
 
@@ -52,10 +52,11 @@
 - 初始化及销毁方法须符合 public、无参、void；保留阶段零已确认的同类回调最多一个的组内约定。
 - 单例按成功初始化完成顺序的逆序销毁，每个目标最多销毁一次；某项销毁失败仍继续清理其余目标并报告错误，重复 close 不重复释放。prototype 不由容器自动销毁。
 - 与 A 对接代理失败后的单例清理：A 调用既有销毁接口，B 保证清理时移除登记，不发生重复销毁；保留原始错误及必要的 suppressed 异常。
+- 进阶选做：按任务书 §3.2 实现限定范围的 `@Component` 自动扫描。新增 `annotation.Component` 与 `internal.scan.ComponentScanner`；经 A 同意在 `ApplicationContext`/`MiniApplicationContext` 增加仅在 NEW 状态可用的 `scan(String basePackage)` 入口。扫描器只递归扫描普通编译输出目录（`file:`）中的 `.class`，识别直接标注 `@Component` 的具体可实例化类，按简单名首字母小写默认 singleton 生成 `BeanDefinition` 并调用同一个 `BeanDefinitionRegistry.register`；不扫描 JAR、不直接创建对象、不执行 `@Init`、不生成代理，重名沿用 `DUPLICATE_BEAN`。现有 Scope/Lifecycle/Factory/Proxy/Metrics 流程不改。
 
-**测试：** T02、T03、T08；补充单例递归创建、原型注入单例、初始化失败不缓存、销毁异常后继续清理等边界测试。涉及真实容器的测试由 B 编写，A/C 提供组件支持。
+**测试：** T02、T03、T08；补充单例递归创建、原型注入单例、初始化失败不缓存、销毁异常后继续清理等边界测试。涉及真实容器的测试由 B 编写，A/C 提供组件支持。进阶选做新增 `ComponentScanTest` 6 项：扫描+DI+生命周期+代理、与显式注册行为对照、非 NEW 状态拒绝、跨包同名重名、与显式注册重名、缺失包明确失败。
 
-**设计文档：** 框架核心结构模型图（核对 A/C/D 的实际实现）、作用域策略、生命周期及缓存规则、逆序销毁与异常清理的执行路径。
+**设计文档：** 框架核心结构模型图（核对 A/C/D 的实际实现）、作用域策略、生命周期及缓存规则、逆序销毁与异常清理的执行路径、进阶选做组件扫描实现说明与测试证据。
 
 ### C：AOP 动态代理与拦截器框架
 
@@ -127,25 +128,25 @@
 
 | 唯一所有者 | 文件/包维护范围 |
 | --- | --- |
-| A | 全部 POM、README、.gitignore、scripts、共享接口规范与测试计划；core 的 api.ApplicationContext/BeanFactory、annotation.Qualifier、exception、internal.beans.BeanDefinition/BeanDefinitionRegistry 及实现、internal.context、internal.factory、context.MiniApplicationContext |
-| B | core 的 api.ScopeType、annotation.Init/Destroy、internal.beans.ManagedBean、internal.scope、internal.lifecycle |
+| A | 全部 POM、README、.gitignore、scripts、共享接口规范与测试计划；core 的 api.ApplicationContext/BeanFactory、annotation.Qualifier、exception、internal.beans.BeanDefinition/BeanDefinitionRegistry 及实现、internal.context、internal.factory、context.MiniApplicationContext（`scan` 入口扩展经 A 同意） |
+| B | core 的 api.ScopeType、annotation.Init/Destroy/Component、internal.beans.ManagedBean、internal.scope、internal.lifecycle、internal.scan |
 | C | core 的 annotation.Monitored、internal.aop 全部 |
 | D | core 的 api.BeanAccessStats、internal.metrics 全部；demo-venue 的全部业务 Java 文件；最终设计 DOCX、交付压缩包 |
 | E | demo-library 的全部业务 Java 文件（api、domain、policy、state、workflow、store、service、event、notice、sms、app 及必要业务类） |
 
 模块 POM 归 A 统一维护，D/E 不自行改业务模块 POM。现有声明继续使用，不因所有者变化而修改签名。
 
-测试模块独立按类和包分配，建议沿用既有测试包命名：A `tests.framework.ioc`、`tests.scaffold`；B `tests.framework.scope`、`tests.framework.lifecycle`；C `tests.framework.aop`；D `tests.framework.metrics`、`tests.integration.venue`、`tests.business.venue`；E `tests.business.library`、`tests.business.event`、`tests.business.sms`、`tests.integration.library`。这里的 tests 为实际测试包根的简写。不要共同编辑同一个测试类。
+测试模块独立按类和包分配，建议沿用既有测试包命名：A `tests.framework.ioc`、`tests.scaffold`；B `tests.framework.scope`、`tests.framework.lifecycle`、`tests.framework.scan`；C `tests.framework.aop`；D `tests.framework.metrics`、`tests.integration.venue`、`tests.business.venue`；E `tests.business.library`、`tests.business.event`、`tests.business.sms`、`tests.integration.library`。这里的 tests 为实际测试包根的简写。不要共同编辑同一个测试类。
 
 ### 3.1 公共契约
 
-沿用阶段零的 ApplicationContext/BeanFactory 接口、ScopeType、BeanAccessStats、四种注解及错误码。对业务提供 register、start、两种 getBean、getBeanAccessStats、close；具体 `MiniApplicationContext` 由 A 实现。两个 demo 仅依赖 core 公开 API/注解/公开异常及容器入口，不访问 core.internal，也不相互依赖；core 不反向依赖业务模块。
+沿用阶段零的 ApplicationContext/BeanFactory 接口、ScopeType、BeanAccessStats、四种必做注解及错误码。经 A 同意，进阶选做在 `ApplicationContext` 增加 `scan(String basePackage)`，并新增第五种注解 `@Component`；对业务提供 register、scan、start、两种 getBean、getBeanAccessStats、close；具体 `MiniApplicationContext` 由 A 实现（`scan` 由 B 实现、A 审核）。两个 demo 仅依赖 core 公开 API/注解/公开异常及容器入口，不访问 core.internal，也不相互依赖；core 不反向依赖业务模块。
 
 ### 3.2 跨负责人接入规则
 
 | 对接双方 | 既有契约与责任边界 |
 | --- | --- |
-| A ↔ B | A 调用 Scope.get(name, creator) 和 LifecycleManager；B 实现缓存、回调及清理，不负责反射构造和代理生成 |
+| A ↔ B | A 调用 Scope.get(name, creator) 和 LifecycleManager；B 实现缓存、回调及清理，不负责反射构造和代理生成；扫描入口 `ApplicationContext.scan` 由 B 提出并经 A 同意扩展，扫描器只调用 A 的 `BeanDefinitionRegistry.register` |
 | A ↔ C | A 在目标初始化后调用 ProxyFactory.createProxyIfNeeded(target)；C 生成代理，A 检查对外类型并与 B 协作保存 target/exposedObject |
 | A ↔ D | D 实现 MetricsBeanFactory(BeanFactory delegate)；A 在 Context 对外获取处统一接入，内部依赖直接走默认工厂 |
 | A/B/C/D ↔ E | E 通过既有公开 API 完成图书装配；框架问题交对应负责人处理，不在业务模块复制框架 |
@@ -166,6 +167,7 @@ main                        稳定交付分支
 └── develop                 集成分支
     ├── feature/ioc-core          A
     ├── feature/scope-lifecycle   B
+    ├── feature/component-scan    B（进阶选做 @Component 扫描）
     ├── feature/aop               C
     ├── feature/venue-metrics     D
     └── feature/library           E
@@ -223,8 +225,8 @@ V01—V02 均由 D 负责；L01—L08 均由 E 负责。框架测试使用最小
 
 | 成员 | 设计文档主责 |
 | --- | --- |
-| A | 项目目标与边界、模块依赖图、Bean 创建及注入时序图、框架问题模型、Bean 获取计算模型、工厂思想/外观、框架设计决策、扫描扩展说明 |
-| B | 框架核心结构图（与 A/C/D 核对）、框架策略模式、作用域与生命周期执行规则及异常清理 |
+| A | 项目目标与边界、模块依赖图、Bean 创建及注入时序图、框架问题模型、Bean 获取计算模型、工厂思想/外观、框架设计决策、扫描接入与扩展说明 |
+| B | 框架核心结构图（与 A/C/D 核对）、框架策略模式、作用域与生命周期执行规则及异常清理、进阶选做组件扫描实现说明 |
 | C | AOP 与业务调用时序图（正常/异常）、代理/责任链、执行轨迹与异常传播 |
 | D | 场地业务需求及验证、装饰器模式、统计规则、完整测试证据汇总、DOCX 格式与交付检查 |
 | E | 图书业务问题模型、计算模型、状态转换表、五处业务模式、事件通知与短信适配、图书执行/结构说明、业务设计决策 |
@@ -243,7 +245,7 @@ D 汇总成一个 DOCX，A 核对技术架构和 README，其他成员分别确�
 
 ## 八、开发范围控制
 
-- 基础任务只做显式注册，不把自动扫描和命令队列纳入当前开发目标。即使不实现扫描，文档也必须解释发现/注册/创建分离及如何复用 BeanDefinitionRegistry。
+- 基础任务仍以显式注册为准；B 已完成任务书 §3.2 进阶选做的限定范围 `@Component` 目录扫描（只扫普通编译输出目录、直接类注解、无属性配置、默认 singleton、只调用同一个 BeanDefinitionRegistry.register），不实现 `@ComponentScan`/`@Autowired`/JAR 扫描或命令队列。文档仍须解释发现/注册/创建分离及如何复用 BeanDefinitionRegistry。
 - 仅 JDK 21、Maven、JUnit 5；core 不依赖 Spring、Guice 等现成容器，也不复制其核心源码。
 - 不增加业务模块间的依赖，不增加 common、复杂插件机制、框架事件总线、前端、数据库、HTTP、登录、真实邮件/短信、事务、多线程或复杂 AOP。
 - 保留已经通过阶段零审核的接口和模块结构。人员调整只改变所有权和测试/文档责任；不要以此为由重构现有 Java API、改变 POM 或重新搭建工程。

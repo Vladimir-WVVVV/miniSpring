@@ -5,7 +5,7 @@
   "teacher": "待确认",
   "members": [
     {"role": "A", "name": "待确认", "student_id": "待确认", "contribution": "待确认", "summary": "待本人提交并确认"},
-    {"role": "B", "name": "待确认", "student_id": "待确认", "contribution": "待确认", "summary": "负责 MiniSpring 作用域与生命周期：实现 SingletonScope/PrototypeScope（策略模式，先查—建—成功再写，避免递归创建重入）、ManagedBean 区分原始 target 与对外 exposedObject、DefaultLifecycleManager（校验并执行 @Init/@Destroy，按初始化完成顺序逆序销毁，失败继续清理并汇总异常，destroySingleton 先移除登记保证最多一次），以及 T02/T03/T08 单元与真实容器测试。与 A 核对创建/代理失败清理调用时序，与 C/D 合入后的实际实现核对框架核心结构图。使用 AI 辅助代码与文档草稿，通过对照接口规范、阅读代码和 mvn clean verify 结果核对。体会是作用域/生命周期的关键在于缓存边界与失败路径；目前为单线程实现、仅支持当前类声明的回调、不做自动扫描。详细内容见 docs/B成员开发.md 第 6.7 节。"},
+    {"role": "B", "name": "待确认", "student_id": "待确认", "contribution": "待组内确认（计划估算 21%）", "summary": "负责 MiniSpring 作用域与生命周期：实现 SingletonScope/PrototypeScope（策略模式，先查—建—成功再写，避免递归创建重入）、ManagedBean 区分原始 target 与对外 exposedObject、DefaultLifecycleManager（校验并执行 @Init/@Destroy，按初始化完成顺序逆序销毁，失败继续清理并汇总异常，destroySingleton 先移除登记保证最多一次），以及 T02/T03/T08 单元与真实容器测试。并实现进阶选做的限定范围 @Component 目录扫描（Component、ComponentScanner、MiniApplicationContext.scan），只登记定义并复用现有创建流程。与 A 核对创建/代理失败清理调用时序，与 C/D 合入后的实际实现核对框架核心结构图。使用 AI 辅助代码与文档草稿，通过对照接口规范、阅读代码和 mvn clean verify 结果核对。体会是作用域/生命周期的关键在于缓存边界与失败路径；目前为单线程实现、仅支持当前类声明的回调。详细内容见 docs/B成员开发.md 第 6.7、9 节。"},
     {"role": "C", "name": "待确认", "student_id": "待确认", "contribution": "待确认", "summary": "待本人提交并确认"},
     {"role": "D", "name": "待确认", "student_id": "待确认", "contribution": "待确认", "summary": "设计实现总结草稿见 D 说明第 7 节；个人体会与最终表述待本人确认"},
     {"role": "E", "name": "待确认", "student_id": "待确认", "contribution": "待确认", "summary": "待本人提交并确认"}

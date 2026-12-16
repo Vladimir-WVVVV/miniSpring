@@ -160,7 +160,7 @@ sequenceDiagram
 
 ## 7. 扫描扩展思路
 
-未实现自动扫描。将来的扫描器只发现类型并构造 BeanDefinition，调用同一个 BeanDefinitionRegistry.register，不直接 new 对象。手工 register 和扫描是定义来源的区别；创建、DI、Scope、初始化和代理仍走 DefaultBeanFactory。注册表基于 Class 元数据，不知道业务模块，core 不需要反向依赖场地或图书。
+已实现限定范围的 `@Component` 目录扫描（进阶选做，由 B 落地）：`ComponentScanner` 只发现类型并构造 BeanDefinition，调用同一个 BeanDefinitionRegistry.register，不直接 new 对象、不执行生命周期、不生成代理。手工 register 和扫描是定义来源的区别；创建、DI、Scope、初始化和代理仍走 DefaultBeanFactory。入口为 `ApplicationContext.scan(String)`（仅 NEW 状态可用，只支持普通编译输出目录并递归子包），注册表基于 Class 元数据，不知道业务模块，core 不需要反向依赖场地或图书。扫描验证见 `docs/B成员开发.md` §9 与 `ComponentScanTest`。
 
 ## 8. 测试与证据范围
 
