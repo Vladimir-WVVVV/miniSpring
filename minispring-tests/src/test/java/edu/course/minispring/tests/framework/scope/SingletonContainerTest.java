@@ -21,7 +21,13 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** T02 on the real A context/factory with B's real singleton scope and lifecycle manager. */
+/**
+ * T02 真实容器测试：使用 A 的 {@code MiniApplicationContext} / {@code DefaultBeanFactory}、
+ * B 的真实 SingletonScope 与 DefaultLifecycleManager。
+ *
+ * <p>只有 C 的 ProxyFactory（这里用测试 JDK 代理）和 D 的统计装饰器（直通）是测试替身。
+ * 验证单例的代理身份、构造/初始化次数、初始化失败不缓存、代理失败后的清理与重试。</p>
+ */
 class SingletonContainerTest {
     @BeforeEach
     void resetFixtures() {

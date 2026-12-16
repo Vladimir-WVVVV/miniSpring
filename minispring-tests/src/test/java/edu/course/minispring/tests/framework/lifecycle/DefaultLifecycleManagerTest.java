@@ -15,7 +15,21 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** T08 and lifecycle boundary behavior, without the application context. */
+/**
+ * 不启动真实容器，直接用 {@link DefaultLifecycleManager} 验证 T08 与生命周期边界。
+ *
+ * <p>覆盖类别：</p>
+ * <ul>
+ *   <li>初始化：每个目标执行一次 @Init；无回调时合法；@Init 失败保留原始 cause。</li>
+ *   <li>销毁顺序：已登记单例按初始化完成顺序逆序销毁；重复 close 幂等；
+ *       某个销毁失败继续清理其余并汇总异常。</li>
+ *   <li>清理入口：destroySingleton 最多销毁一次；失败后登记已移除；
+ *       未登记名称无操作；未登记的原型不销毁。</li>
+ *   <li>回调校验：非 public、有参数、非 void、同类多个 @Init/@Destroy 均报
+ *       LIFECYCLE_FAILED；非法 @Destroy 在 initialize 阶段就拒绝且不先执行 @Init。</li>
+ *   <li>状态保护：重复登记、close 后 initialize/register 均被拒绝。</li>
+ * </ul>
+ */
 public class DefaultLifecycleManagerTest {
     private final List<String> events = new ArrayList<>();
     private final DefaultLifecycleManager lifecycle = new DefaultLifecycleManager();

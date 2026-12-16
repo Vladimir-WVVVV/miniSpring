@@ -19,7 +19,25 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-/** T02 and singleton-scope boundary behavior, without the application context. */
+/**
+ * 不启动真实容器，直接用 {@link SingletonScope} 验证 T02 与单例作用域边界。
+ *
+ * <p>对应关系：</p>
+ * <ul>
+ *   <li>{@code reusesSameFinalObjectAndCallsCreatorOnce}：同名两次获取返回同一个
+ *       ManagedBean，creator 只调用一次（T02 的核心断言）。</li>
+ *   <li>{@code differentBeanNamesAreCreatedIndependently}：不同 Bean 名各自缓存。</li>
+ *   <li>{@code failedCreationIsNotCached}：creator 抛异常时不写缓存，下次可重试。</li>
+ *   <li>{@code recursiveCreationReentersScopeWithoutCorruptingCache}：creator 递归获取
+ *       另一个单例时重入 Scope 不会破坏缓存（不能使用 computeIfAbsent）。</li>
+ *   <li>{@code clearReleasesReferencesWithoutInvokingCallbacks}：clear 只清引用，
+ *       不调用 @Destroy，下次获取重新创建。</li>
+ *   <li>{@code singletonIsInitializedOnceAndDestroyedOnceAcrossRepeatedGets}：
+ *       Scope 与 Lifecycle 组合，多次获取只初始化一次，关闭时销毁原始目标一次。</li>
+ *   <li>{@code initializationFailureIsNotCachedAndCanBeRetried}：@Init 失败时
+ *       创建失败、不缓存，重试会重新构造。</li>
+ * </ul>
+ */
 public class SingletonScopeTest {
     private final Scope scope = new SingletonScope();
 

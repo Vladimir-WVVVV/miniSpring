@@ -16,7 +16,20 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-/** T03 and prototype-scope boundary behavior, without the application context. */
+/**
+ * 不启动真实容器，直接用 {@link PrototypeScope} 验证 T03 与原型作用域边界。
+ *
+ * <p>对应关系：</p>
+ * <ul>
+ *   <li>{@code createsNewObjectForEveryRequest}：每次获取都调用 creator，返回不同对象
+ *       （T03 的核心断言）。</li>
+ *   <li>{@code clearDoesNotAffectLaterCreations}：原型不缓存，clear 后仍能正常创建。</li>
+ *   <li>{@code creationFailurePropagatesWithoutLeavingState}：创建失败异常原样传播，
+ *       不留下状态。</li>
+ *   <li>{@code everyCreatedPrototypeIsInitializedButNeverDestroyedByContainer}：
+ *       Scope 与 Lifecycle 组合，每个原型都初始化，但容器关闭不会销毁它们。</li>
+ * </ul>
+ */
 public class PrototypeScopeTest {
     private final Scope scope = new PrototypeScope();
 
