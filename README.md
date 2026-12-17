@@ -1,36 +1,58 @@
 # MiniSpring 综合大作业
 
-## 当前集成状态与验收入口
+## 当前终版状态（2026-12-17）
 
-2026-12-16：已包含 A/B/C/D/E 的真实框架组件与业务实现，以及 B 完成的进阶选做限定范围 `@Component` 自动化扫描（`ctx.scan("包名")`，见 [B 开发文档](docs/B成员开发.md) 第 9 节）。当前实际执行 **147 项测试，失败 0、错误 0、跳过 0**，其中 B 新增 `ComponentScanTest` 6 项。逐项映射见 [综合验收清单](docs/综合验收清单.md) 和 [机器可读证据](docs/交付验收证据.json)；该验收材料与最终 DOCX 仍需 D 按最新结果重新生成并审核。
+JDK 21、Maven 3.8.6及以上3.x、JUnit5。完整构建：`mvn clean verify`。当前157项，失败0、错误0、跳过0；包括原153项和命令4项，最终源码ZIP采用独立解压验证，准确记录见交付目录的clean-verification.json与总报告。core无业务/容器依赖，两个demo互不依赖。
 
-环境要求为 JDK 21、Maven 3.8.6 及以上的 3.x。完整构建在项目根执行 `mvn clean verify`。本机曾遇到本地仓库不可写及 Central TLS 握手失败，实际验证使用临时镜像设置和已有本机缓存；设置不进入源码 ZIP，不修改 POM。
+基础框架、十一处必做模式、两套业务、命令模式与限定范围组件扫描均已有实现及对应测试。需求逐项断言见[综合验收](docs/综合验收清单.md)与[机器证据](docs/交付验收证据.json)。本轮仅整理交付材料，生产Java、测试及POM冻结。实际贡献率及A/C/E新拟个人体会尚待确认，交付包标为待审核。
 
-完成构建后，在 Windows PowerShell 中运行真实组件装配的场地演示：
+## 无参入口与业务复现
+
+无参Context为每实例独立装配真实Scope、生命周期、代理与统计装饰器，保留显式构造器；通过业务接口获取增强Bean。
+
+```java
+try (MiniApplicationContext context = new MiniApplicationContext()) {
+    System.out.println(VenueApplication.run(context));
+}
+```
+
+PowerShell UTF-8设置（只影响当前会话；场地中文输出已实际验证）：
 
 ```powershell
+$utf8 = [System.Text.UTF8Encoding]::new($false)
+[Console]::InputEncoding = $utf8
+[Console]::OutputEncoding = $utf8
+$OutputEncoding = $utf8
+mvn clean verify
 java '-Dstdout.encoding=UTF-8' '-Dstderr.encoding=UTF-8' -cp 'minispring-core/target/classes;demo-venue/target/classes;minispring-tests/target/test-classes' edu.course.minispring.tests.integration.venue.VenueDemo
+mvn -pl minispring-tests -am '-Dtest=BorrowPolicyRouterTest,LibraryBorrowFlowTest,BorrowEventTest,SmsNoticeAdapterTest,LibraryIntegrationTest,LibraryCommandTest' '-Dsurefire.failIfNoSpecifiedTests=false' test
+mvn -B -ntp dependency:tree '-DoutputFile=target/dependency-tree.txt' '-DoutputType=text'
 ```
 
-应输出 `场地已登记:A-801:教学楼 201`、登记数 1、五步 AOP 轨迹，以及获取统计 2/2/0。演示额外获取一次服务查询数量，因此是两次获取。Linux/macOS 的 classpath 分隔符改为 `:`。
+场地输出回执“场地已登记:A-801:教学楼 201”、登记1、五步trace和获取统计2/2/0，计时另输出`elapsedNanos=<数值>`。图书命令实际断言邮件/短信的真实容器配置、14/30天、通知内容和AOP；不是虚构main入口。Linux/macOS classpath改用冒号。选择性测试不代替最终完整verify。
 
-图书目前提供真实业务对象的独立测试入口：
+## 两项进阶功能
 
-```powershell
-mvn -pl minispring-tests -am '-Dtest=BorrowPolicyRouterTest,LibraryBorrowFlowTest,BorrowEventTest,SmsNoticeAdapterTest' '-Dsurefire.failIfNoSpecifiedTests=false' test
+组件扫描仅支持普通目录中的直接`@Component`具体类（含子包），在NEW阶段调用`context.scan("业务包")`；默认singleton和简单名首字母小写名称，复用同一注册表，`start`不预实例化。JAR、组合/继承注解不在范围。6项`ComponentScanTest`验证。
+
+命令包位于`demo-library/.../command`，借还只调用已有`LibraryOperations`。先按现有`LibraryApplication.registerEmailBeans(ctx)`、`ctx.start()`、`LibraryApplication.wireListeners(ctx)`完成装配并准备图书，再执行：
+
+```java
+LibraryOperations library = ctx.getBean(LibraryOperations.class);
+CommandExecutor executor = new CommandExecutor();
+executor.submit(new BorrowCommand(library,
+    new BorrowRequest("S-1", BorrowerType.STUDENT, "B-001")));
+executor.submit(new ReturnCommand(library, "B-001"));
+List<CommandResult> results = executor.executeAll();
 ```
 
-仅运行 D 的场地和统计测试：
+入队不执行，内存FIFO；RuntimeException记录原失败原因后继续，Error不捕获；无撤销/重试/并发/持久化。4项`LibraryCommandTest`验证懒执行、FIFO、失败继续、Error及真实代理/规则/通知/统计复用。
 
-```powershell
-mvn -pl minispring-tests -am '-Dtest=VenueServiceTest,MetricsBeanFactoryTest,MetricsContainerTest,VenueApplicationTest' '-Dsurefire.failIfNoSpecifiedTests=false' test
-```
+## 已知限制与文档来源
 
-选择性测试参数仅允许没有匹配测试的依赖模块继续构建；最终交付仍完整执行 clean verify。图书生产 app 入口和 T18 容器/渠道切换/AOP 联调由 E 补齐，不提供不存在的启动命令。
+单线程、唯一public构造器、接口代理；不支持字段/Setter/值/集合注入、类代理、事务和真实网络通知。prototype不自动销毁，回调仅当前类声明。图书实际先计算借期再判状态，与任务书文字顺序不同；按组长决定披露并保留，复合非法输入的异常优先级可能不同。通知失败不回滚状态/记录，可能中断后续监听器。策略对象与审计监听器存在显式new，不声称全部领域对象受容器管理。
 
-场地生产入口为 `VenueApplication.run(ApplicationContext)`，可执行 VenueDemo 位于测试模块，组装真实 A/B/C/D 组件。容器已有显式协作构造器，尚无无参默认装配，仍由 A 接入。业务生产源码不导入 core.internal，不使用固定零统计或直通代理占位实现。
-
-[D 设计说明](docs/D_场地与访问统计设计说明.md)介绍业务、装饰器及 19 项测试。[交付生成工具](docs/delivery/README.md)整理 DOCX、源码 ZIP、独立解压验证和总 ZIP。当前材料为待审版，尚需身份信息、实际贡献率、各人总结及 A/E 后续联调。
+最终人员及补充见[个人材料检查表](docs/个人材料检查与终版补充.md)；五份原始设计说明保留。生成工具见[交付工具](docs/delivery/README.md)。下文为历史阶段记录，旧数量、未实现状态仅指当时，不作为当前结论。
 
 ## A 阶段历史记录
 
@@ -138,3 +160,20 @@ core 当前没有任何依赖；Enforcer 阻止其依赖 demo、测试模块、S
 ## 参考
 
 构建配置核对了 [Maven 多模块说明](https://maven.apache.org/guides/mini/guide-multiple-modules.html) 和 [Surefire 的 JUnit Platform 说明](https://maven.apache.org/surefire/maven-surefire-plugin/examples/junit-platform.html)。项目功能、分工和验收以本地原始任务书及修订分工为准。
+
+## 进阶选做 A：命令模式（2026-12-17）
+
+命令相关类型位于 `edu.course.demo.library.command`。在既有图书 Context 完成注册、启动、监听器装配和图书数据准备后，取得原有 `LibraryOperations` 代理并提交命令；入队不执行，`executeAll()` 才按 FIFO 顺序执行：
+
+```java
+LibraryOperations library = context.getBean(LibraryOperations.class);
+CommandExecutor executor = new CommandExecutor();
+executor.submit(new BorrowCommand(library,
+        new BorrowRequest("S-1", BorrowerType.STUDENT, "B-001")));
+executor.submit(new ReturnCommand(library, "B-001"));
+List<CommandResult> results = executor.executeAll();
+```
+
+`LibraryCommand.execute()` 统一封装操作；BorrowCommand/ReturnCommand 直接调用原接口，不复制业务规则。返回结果与执行顺序一致，`command()` 标识对应命令，`successful()` 表示成败，`failure()` 在失败时保留原始 RuntimeException，可读取其消息；成功时为 null。普通业务异常记录失败后继续下一条，Error 不捕获，直接向外传播并停止本批次。不提供撤销、回滚、重试、并发或持久化。
+
+本轮在 JDK 21.0.7 / Maven 3.9.16 的独立干净源码副本中完成 `mvn clean verify` 和原有模块依赖检查，均成功。修改前153项全部通过；修改后 **157项，失败0、错误0、跳过0**，逐项确认原有153项全部保留并通过。新增4项验证入队延迟/FIFO、业务失败后继续及结果、严重错误传播、真实容器代理与借阅规则/通知/审计复用。未修改任何已有生产源码、POM 或既有测试，也未修改扫描功能；本节只补充命令扩展及其实际验证结果，原有历史段落保留原文。

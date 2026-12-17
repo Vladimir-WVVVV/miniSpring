@@ -2,12 +2,53 @@
   "team": "豪情猫娘",
   "major": "软件工程",
   "course": "软件开发框架与设计模式实践",
-  "teacher": "待确认",
+  "teacher": "韩波",
   "members": [
-    {"role": "A", "name": "待确认", "student_id": "待确认", "contribution": "待确认", "summary": "待本人提交并确认"},
-    {"role": "B", "name": "待确认", "student_id": "待确认", "contribution": "待组内确认（计划估算 21%）", "summary": "负责 MiniSpring 作用域与生命周期：实现 SingletonScope/PrototypeScope（策略模式，先查—建—成功再写，避免递归创建重入）、ManagedBean 区分原始 target 与对外 exposedObject、DefaultLifecycleManager（校验并执行 @Init/@Destroy，按初始化完成顺序逆序销毁，失败继续清理并汇总异常，destroySingleton 先移除登记保证最多一次），以及 T02/T03/T08 单元与真实容器测试。并实现进阶选做的限定范围 @Component 目录扫描（Component、ComponentScanner、MiniApplicationContext.scan），只登记定义并复用现有创建流程。与 A 核对创建/代理失败清理调用时序，与 C/D 合入后的实际实现核对框架核心结构图。使用 AI 辅助代码与文档草稿，通过对照接口规范、阅读代码和 mvn clean verify 结果核对。体会是作用域/生命周期的关键在于缓存边界与失败路径；目前为单线程实现、仅支持当前类声明的回调。详细内容见 docs/B成员开发.md 第 6.7、9 节。"},
-    {"role": "C", "name": "待确认", "student_id": "待确认", "contribution": "待确认", "summary": "待本人提交并确认"},
-    {"role": "D", "name": "待确认", "student_id": "待确认", "contribution": "待确认", "summary": "设计实现总结草稿见 D 说明第 7 节；个人体会与最终表述待本人确认"},
-    {"role": "E", "name": "待确认", "student_id": "待确认", "contribution": "待确认", "summary": "待本人提交并确认"}
-  ]
+    {
+      "role": "A",
+      "name": "李翔天",
+      "student_id": "2024302111430",
+      "contribution": "待全组确认（不得以计划比例代填）",
+      "summary": "技术材料已复用，新增学习体会草稿待本人审核；不虚构经历",
+      "responsibilities": "IoC Core、注册查找、构造器 DI、循环检测、Context、默认装配、工程组织、最终集成、命令模式",
+      "summary_status": "技术材料复用；新增体会草稿待本人审核"
+    },
+    {
+      "role": "B",
+      "name": "霍建杰",
+      "student_id": "2024302111405",
+      "contribution": "待全组确认（不得以计划比例代填）",
+      "summary": "通过这次分工，我体会到‘作用域/生命周期’看起来只是几行缓存和回调，真正的难点在边界和失败路径：什么时候不缓存、销毁按什么顺序、失败后如何继续清理并保留原始异常、原始对象和代理对象分别交给谁，这些规则必须在接口契约里先讲清楚，才能和 A/C/D 并行实现并顺利集成。策略模式让 singleton/prototype 的差异被限制在两个小类中，DefaultLifecycleManager 则把反射校验、顺序管理和异常汇总集中在一处，测试写起来也更容易定位问题。",
+      "responsibilities": "作用域、生命周期、对象缓存与销毁、组件自动扫描",
+      "summary_status": "已有总结已由本人确认"
+    },
+    {
+      "role": "C",
+      "name": "段皓文",
+      "student_id": "2024302111103",
+      "contribution": "待全组确认（不得以计划比例代填）",
+      "summary": "技术材料已复用，新增学习体会草稿待本人审核；不虚构经历",
+      "responsibilities": "AOP、JDK 动态代理、日志与耗时、责任链",
+      "summary_status": "技术材料复用；新增体会草稿待本人审核"
+    },
+    {
+      "role": "D",
+      "name": "侯芃泽",
+      "student_id": "2024302111283",
+      "contribution": "待全组确认（不得以计划比例代填）",
+      "summary": "本部分将场地业务限制在内存登记和通知，将访问统计限制在工厂组合层。调试中通过区分外部获取与内部递归，避免了统计重复；通过接口获取验证了最终代理仍保持单例身份。后续应能独立说明装饰器与代理的不同目的，以及通知失败时已保存记录不回滚的边界。",
+      "responsibilities": "场地登记、Bean 访问统计、综合验收与交付",
+      "summary_status": "已有总结已由本人确认"
+    },
+    {
+      "role": "E",
+      "name": "张梓昂",
+      "student_id": "2024302111189",
+      "contribution": "待全组确认（不得以计划比例代填）",
+      "summary": "技术材料已复用，新增学习体会草稿待本人审核；不虚构经历",
+      "responsibilities": "图书业务、借期策略、状态、模板方法、观察者、短信适配、业务装配",
+      "summary_status": "技术材料复用；新增体会草稿待本人审核"
+    }
+  ],
+  "confirmation_source": "用户2026-12-17确认姓名/学号/指导教师，确认已有个人总结草稿经本人确认；贡献率未提供"
 }

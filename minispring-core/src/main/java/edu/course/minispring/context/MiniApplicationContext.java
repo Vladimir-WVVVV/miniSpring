@@ -7,6 +7,7 @@ import edu.course.minispring.api.ScopeType;
 import edu.course.minispring.exception.ErrorCode;
 import edu.course.minispring.exception.MiniSpringException;
 import edu.course.minispring.internal.aop.ProxyFactory;
+import edu.course.minispring.internal.aop.JdkProxyFactory;
 import edu.course.minispring.internal.beans.BeanDefinition;
 import edu.course.minispring.internal.beans.BeanDefinitionRegistry;
 import edu.course.minispring.internal.beans.DefaultBeanDefinitionRegistry;
@@ -14,7 +15,11 @@ import edu.course.minispring.internal.context.ContextState;
 import edu.course.minispring.internal.factory.DefaultBeanFactory;
 import edu.course.minispring.internal.lifecycle.LifecycleManager;
 import edu.course.minispring.internal.scan.ComponentScanner;
+import edu.course.minispring.internal.lifecycle.DefaultLifecycleManager;
+import edu.course.minispring.internal.metrics.MetricsBeanFactory;
 import edu.course.minispring.internal.scope.Scope;
+import edu.course.minispring.internal.scope.SingletonScope;
+import edu.course.minispring.internal.scope.PrototypeScope;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Objects;
@@ -33,6 +38,21 @@ public final class MiniApplicationContext implements ApplicationContext {
     private final BeanFactory externalFactory;
     private final Supplier<BeanAccessStats> statsSnapshot;
     private ContextState state = ContextState.NEW;
+
+    /** Assemble independent real components for this context. */
+    public MiniApplicationContext() {
+        this(new MetricsBeanFactory[1]);
+    }
+
+    private MiniApplicationContext(MetricsBeanFactory[] metrics) {
+        this(Map.of(ScopeType.SINGLETON, new SingletonScope(), ScopeType.PROTOTYPE, new PrototypeScope()),
+                new DefaultLifecycleManager(), new JdkProxyFactory(),
+                raw -> {
+                    metrics[0] = new MetricsBeanFactory(raw);
+                    return metrics[0];
+                },
+                () -> metrics[0].getBeanAccessStats());
+    }
 
     /**
      * metricsDecorator must wrap the supplied raw factory; statsSnapshot must read that same decorator.
