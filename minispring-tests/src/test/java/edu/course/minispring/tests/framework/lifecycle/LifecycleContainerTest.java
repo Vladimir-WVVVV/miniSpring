@@ -15,7 +15,12 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-/** T08 on the real A context/factory with B's real lifecycle manager and scopes. */
+/**
+ * T08 真实容器测试：使用 A 的 Context/Factory 与 B 的真实 Lifecycle/Scopes。
+ *
+ * <p>验证多个单例按初始化完成顺序逆序销毁、重复 close 幂等、
+ * 某个销毁失败后其余单例仍被清理，并抛出 LIFECYCLE_FAILED 汇总异常。</p>
+ */
 class LifecycleContainerTest {
     @BeforeEach
     void resetFixtures() {

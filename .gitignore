@@ -56,3 +56,6 @@ credentials.json
 !.env.example
 Thumbs.db
 .DS_Store
+
+# Personal study notes (local only, intentionally not committed)
+study-notes/

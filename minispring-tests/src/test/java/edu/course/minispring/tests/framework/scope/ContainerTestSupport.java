@@ -17,11 +17,18 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * B-owned test support for real-container scope/lifecycle tests.
+ * B 的真实容器测试支持工具。
  *
- * <p>Scopes and lifecycle are the real B implementations and the context/factory are A's.
- * Only C's ProxyFactory and D's metrics decorator are test doubles, because those components
- * are not merged yet. Never use this support from production code.</p>
+ * <p>装配关系：</p>
+ * <ul>
+ *   <li>真实的 A：{@code MiniApplicationContext} / {@code DefaultBeanFactory} / Registry；</li>
+ *   <li>真实的 B：{@code SingletonScope} / {@code PrototypeScope} / {@code DefaultLifecycleManager}；</li>
+ *   <li>测试替身：{@code ProxyFactory}（因为 C 的 AOP 尚未在此类测试中装配）和
+ *       统计装饰器（直通 + 零快照，仅满足 Context 构造参数）。</li>
+ * </ul>
+ *
+ * <p>这里的 fixture 都带静态计数/事件列表，用来断言构造、@Init、@Destroy 的次数和顺序。
+ * 仅限测试源码使用，绝不能进入生产装配。</p>
  */
 public final class ContainerTestSupport {
     private ContainerTestSupport() {

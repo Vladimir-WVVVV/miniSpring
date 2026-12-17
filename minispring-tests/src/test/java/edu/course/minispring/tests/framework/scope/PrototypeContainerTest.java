@@ -12,7 +12,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
-/** T03 on the real A context/factory with B's real prototype scope and lifecycle manager. */
+/**
+ * T03 真实容器测试：使用 A 的 Context/Factory 与 B 的真实 PrototypeScope/Lifecycle。
+ *
+ * <p>验证每次获取都创建并初始化新对象、容器关闭不销毁原型，
+ * 以及单例注入原型时只持有创建当时那个对象（不随每次业务调用刷新）。</p>
+ */
 class PrototypeContainerTest {
     @BeforeEach
     void resetFixtures() {

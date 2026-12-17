@@ -1,0 +1,998 @@
+{
+  "collected_at": "2026-12-17T04:30:17+08:00",
+  "totals": {
+    "tests": 157,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "suites": [
+    {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "edu.course.minispring.tests.business.command.LibraryCommandTest",
+      "timestamp": null,
+      "sha256": "041c597d030e78468439fb70cc5f6a2a2acb6fac52d0df36f0feed6a160790bc",
+      "methods": [
+        "virtualMachineErrorPropagatesAndStopsTheCurrentBatch",
+        "submissionIsLazyAndBorrowAndReturnExecuteInFifoOrder",
+        "businessFailureIsRecordedAndLaterCommandsContinue",
+        "commandsReuseRealContainerProxyRulesAndSuccessNotifications"
+      ]
+    },
+    {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "edu.course.minispring.tests.business.event.BorrowEventTest",
+      "timestamp": null,
+      "sha256": "e2485b7faf7d5e00ea952331f64ed816976d7dffa0645be5831caab8a1073dcf",
+      "methods": [
+        "failedBorrowPublishesNoSuccessEvent",
+        "auditRecordsTheSameSuccessfulRecord",
+        "successNotifiesAndAuditsExactlyOnce"
+      ]
+    },
+    {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "edu.course.minispring.tests.business.library.BorrowPolicyRouterTest",
+      "timestamp": null,
+      "sha256": "6567cb76a2953c0bb56fe58ad49a9a7ae576c4649f818ecc9df4d585ba773fa7",
+      "methods": [
+        "teacherPolicyReturnsThirtyDays",
+        "studentPolicyReturnsFourteenDays",
+        "nullIdentityIsRejected"
+      ]
+    },
+    {
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "edu.course.minispring.tests.business.library.LibraryBorrowFlowTest",
+      "timestamp": null,
+      "sha256": "8dfb5815a3c9fe0f2225e53f21f6241dfe82c30b39e9a386b5cc92110af48f7e",
+      "methods": [
+        "teacherBorrowsThirtyDays",
+        "maintenanceBookRejectsBorrowAndNothingChanges",
+        "returnedBookCanBeBorrowedAgain",
+        "duplicateBorrowIsRejectedAndNothingChanges",
+        "returningUnknownBookIsRejected",
+        "returningAMaintenanceBookIsRejected",
+        "returningAnAvailableBookIsRejected",
+        "recordsAreAppendedInOrder",
+        "studentBorrowsFourteenDaysAndBookBecomesBorrowed",
+        "borrowingUnknownBookIsRejected"
+      ]
+    },
+    {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "edu.course.minispring.tests.business.sms.SmsNoticeAdapterTest",
+      "timestamp": null,
+      "sha256": "58c5ae789ef98c941d5e91d7d52f2d021f2e5df64e77ac6aa05b7ba8a592b8d2",
+      "methods": [
+        "smsChannelSendsOnceWithCorrectRecipientAndMessage",
+        "adapterDelegatesToLegacyClient",
+        "falseResultIsMappedToNotificationFailure"
+      ]
+    },
+    {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "edu.course.minispring.tests.business.venue.VenueServiceTest",
+      "timestamp": null,
+      "sha256": "f7c8bfc091119e39bc73d789992f7e89410ece83e49aaccea374c9a4baf43bad",
+      "methods": [
+        "v01RecordsTheExactRegistrationAndSendsTheReturnedReceiptOnce",
+        "eachCallAppendsARecordWithoutAddingConflictRules",
+        "storedRecordsAndBothNotificationChannelsExposeDetachedReadOnlySnapshots",
+        "savesBeforeSendingAndReturnsTheVerySameReceiptThatWasSent"
+      ]
+    },
+    {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "edu.course.minispring.tests.framework.aop.JdkProxyFactoryTest",
+      "timestamp": null,
+      "sha256": "e1c4ef8df8ac2eab95b4d1ce0b5d8674707bf8e11a7cab340a33dcd7b015a8fe",
+      "methods": [
+        "contextInjectsExposedProxyAndConcreteLookupFailsClearly",
+        "eachProxyCallGetsAnIndependentInvocationContext",
+        "unmonitoredInterfaceMethodBypassesEnhancement",
+        "monitoredTargetWithoutInterfaceReportsConfigurationError",
+        "originalBusinessExceptionPropagatesAndBothFinallyStepsRun",
+        "monitoredInterfaceMethodUsesRequiredChainAndInvokesTargetOnce"
+      ]
+    },
+    {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "edu.course.minispring.tests.framework.aop.TimingOutputTest",
+      "timestamp": null,
+      "sha256": "5a9f41c1de70a79bf248e1f43d5931c83cdf745208757fbbf293bac97e7c90a1",
+      "methods": [
+        "outputFailureCannotReplaceBusinessReturnOrException(boolean)[1]",
+        "outputFailureCannotReplaceBusinessReturnOrException(boolean)[2]",
+        "elapsedNanosIsPrintedOnSuccessAndFailureWithoutChangingTrace(boolean)[1]",
+        "elapsedNanosIsPrintedOnSuccessAndFailureWithoutChangingTrace(boolean)[2]"
+      ]
+    },
+    {
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "edu.course.minispring.tests.framework.ioc.DefaultBeanDefinitionRegistryTest",
+      "timestamp": null,
+      "sha256": "ce1cee72b21897d36fa7cf645052546178896943a1c5d602f6cd0ae0ced3a94d",
+      "methods": [
+        "missingNameFailsRatherThanMatchingAnotherName",
+        "missingMetadataIsRejected",
+        "duplicateRegistrationFailsAndPreservesOriginalDefinition",
+        "registrationStoresMetadataWithoutConstructingObjects",
+        "typeLookupReturnsOnlyRegisteredAssignableClasses",
+        "invalidBeanTypesFailAtRegistration(Class)[1]",
+        "invalidBeanTypesFailAtRegistration(Class)[2]",
+        "invalidBeanTypesFailAtRegistration(Class)[3]",
+        "invalidBeanTypesFailAtRegistration(Class)[4]",
+        "invalidBeanTypesFailAtRegistration(Class)[5]",
+        "invalidBeanTypesFailAtRegistration(Class)[6]",
+        "invalidBeanTypesFailAtRegistration(Class)[7]",
+        "invalidNamesDoNotEnterRegistry(String)[1]",
+        "invalidNamesDoNotEnterRegistry(String)[2]",
+        "invalidNamesDoNotEnterRegistry(String)[3]"
+      ]
+    },
+    {
+      "tests": 25,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "edu.course.minispring.tests.framework.ioc.DefaultBeanFactoryTest",
+      "timestamp": null,
+      "sha256": "2c055d575fb52f9841e78b3a18e0255bbc618d1723b3c447bcd0dd26c935c5b0",
+      "methods": [
+        "cleanupFailureIsSuppressedWithoutReplacingTheProxyFailure",
+        "missingDependencyIsNotAutomaticallyRegisteredOrInjectedAsNull",
+        "nonRunningStateIsRejectedBeforeAnyLookupOrConstruction(ContextState)[1]",
+        "nonRunningStateIsRejectedBeforeAnyLookupOrConstruction(ContextState)[2]",
+        "proxyFailureForPrototypeDoesNotTriggerContainerDestruction",
+        "T04_constructorDependencyUsesTheScopeProvidedReference",
+        "T06_qualifierWithMissingNameIsNotSilentlyReplacedByType",
+        "T06_qualifierSelectsTheExactRegisteredCandidate",
+        "T07_indirectCycleIncludesFullPathAndAllowsUnrelatedBeansAndRetry",
+        "initializationFailureDoesNotCacheOrRegisterTheFailedTarget",
+        "missingTopLevelNameAndTypeReportMissingBeans",
+        "T05_ambiguousLookupAndUnqualifiedInjectionFailBeforeCreation",
+        "T06_qualifierWithIncompatibleRegisteredClassFailsBeforeCreatingIt",
+        "initializationAndTrackingHappenBeforeExposureAndTargetIsRetained",
+        "interfaceDependenciesReceiveExposedReferenceAndConcreteRequestsFailClearly",
+        "unsupportedInjectionFormsAreRejected(Class)[1]",
+        "unsupportedInjectionFormsAreRejected(Class)[2]",
+        "unsupportedInjectionFormsAreRejected(Class)[3]",
+        "unsupportedInjectionFormsAreRejected(Class)[4]",
+        "unsupportedInjectionFormsAreRejected(Class)[5]",
+        "constructorFailurePreservesCauseAndCanBeRetriedAfterRecovery",
+        "T07_directSelfCycleIsReportedAndDoesNotLeaveCreationMarkers",
+        "T04_singletonReceivesItsPrototypeDependencyOnlyAtConstruction",
+        "proxyFailureDestroysInitializedSingletonAndRetryBuildsANewTarget",
+        "T01_nameAndInterfaceLookupReturnTheExposedBean"
+      ]
+    },
+    {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "edu.course.minispring.tests.framework.ioc.DefaultContextAssemblyTest",
+      "timestamp": null,
+      "sha256": "3ce3b27c6e1a5bb7b78f65bf5428427b9397c8f5f3f3b619f5be9e67e8000b71",
+      "methods": [
+        "separateContextsDoNotShareCachesLifecycleOrCounters",
+        "defaultsWireRealScopesLifecycleProxyAndTheMatchingMetricsSnapshot"
+      ]
+    },
+    {
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "edu.course.minispring.tests.framework.ioc.MiniApplicationContextTest",
+      "timestamp": null,
+      "sha256": "92676fcab2c2f993403fa1746e10a9a97aff3f8bcc92dceeaf734a3cfb50ccaf",
+      "methods": [
+        "registrationIsForbiddenAfterStartAndAfterClose",
+        "recursiveDependencyLookupsBypassTheExternalDecorator",
+        "duplicateRegistrationIsRejectedWithoutOverwritingTheOriginal",
+        "closingBeforeStartIsSafeAndPermanentlyRejectsAccess",
+        "closeIsIdempotentAndReleasesCachesEvenWhenLifecycleCleanupFails",
+        "registerAndStartAreLazyAndRepeatedStartIsRejected",
+        "cleanupFailuresDoNotPreventTheOtherScopeFromBeingCleared",
+        "collaboratorFailureIsNotRewrappedByContextAndDoesNotDisableUnrelatedLookup",
+        "stateFailuresReachTheExternalDecoratorExactlyOnceForBothLookupForms"
+      ]
+    },
+    {
+      "tests": 21,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "edu.course.minispring.tests.framework.lifecycle.DefaultLifecycleManagerTest",
+      "timestamp": null,
+      "sha256": "cf5fe4530a7d8884f32fe4d7dd2cf0d649b58f44979f8f8f9e896113bfe86d95",
+      "methods": [
+        "closeStaysClosedAfterFailureAndDoesNotRetryDestruction",
+        "closeContinuesAfterDestroyFailuresAndAggregatesThem",
+        "initFailureIsReportedWithOriginalCause",
+        "destroyMethodWithParametersIsRejected",
+        "initMethodWithParametersIsRejected",
+        "destroySingletonFailureStillRemovesTracking",
+        "closeIsIdempotent",
+        "unregisteredPrototypeTargetIsNotDestroyed",
+        "invalidDestroyIsRejectedDuringInitializationBeforeInitRuns",
+        "nonVoidDestroyMethodIsRejected",
+        "nonVoidInitMethodIsRejected",
+        "destroySingletonForUnknownBeanIsNoOp",
+        "initializeAndRegistrationAreRejectedAfterClose",
+        "destroySingletonRunsDestroyAtMostOnce",
+        "multipleInitMethodsAreRejected",
+        "privateInitMethodIsRejected",
+        "singletonsAreDestroyedInReverseInitializationOrder",
+        "beanWithoutCallbacksIsAccepted",
+        "initRunsOnceForEachCreatedTarget",
+        "duplicateSingletonRegistrationIsRejected",
+        "multipleDestroyMethodsAreRejected"
+      ]
+    },
+    {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "edu.course.minispring.tests.framework.lifecycle.LifecycleContainerTest",
+      "timestamp": null,
+      "sha256": "323d6d8773a030927fbbe5cef689011a0511dc8b47a5decc98d1d900e9b3a1a6",
+      "methods": [
+        "t08CloseIsIdempotent",
+        "t08DestroyFailureDoesNotStopRemainingCleanupAndIsReported",
+        "t08SingletonsAreDestroyedInReverseInitializationOrder"
+      ]
+    },
+    {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "edu.course.minispring.tests.framework.metrics.MetricsBeanFactoryTest",
+      "timestamp": null,
+      "sha256": "8fbdace86887dd86b3ed005cefb9d2b2fc8a096f84515c241f605534b0934eb6",
+      "methods": [
+        "t12TwoSuccessesAndOneFailureCountEachOverloadOnce",
+        "decoratorsMaintainIndependentCounters",
+        "typedLookupFailureIsCountedAndRethrownUnchanged",
+        "errorsAreCountedWithoutWrappingAndSubsequentRequestsStillWork",
+        "nullDelegateIsRejectedAtConstruction",
+        "snapshotsAreDetachedAndReadingThemDoesNotCount"
+      ]
+    },
+    {
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "edu.course.minispring.tests.framework.metrics.MetricsContainerTest",
+      "timestamp": null,
+      "sha256": "98a32c5e306b36cee9635cb2cbcb285c63631829c5dce935299497b18ee1948e",
+      "methods": [
+        "t12RealContainerCountsTwoSuccessesAndOneFailure",
+        "concreteProxyTypeMismatchIsAFailedLookupAndDoesNotExposeTheTarget",
+        "bothLookupFormsBeforeStartAndAfterCloseCountAsFailures",
+        "registerStartCloseAndSnapshotsNeverCount",
+        "t13RecursiveDependenciesAndMethodCallsDoNotCountAndScopesKeepTheirSemantics"
+      ]
+    },
+    {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "edu.course.minispring.tests.framework.scan.ComponentScanTest",
+      "timestamp": null,
+      "sha256": "16e31ee4068e28124e3a96b1832f0d0a233be59b4775001d277cd50f93a2ca60",
+      "methods": [
+        "missingPackageFailsExplicitly",
+        "duplicateSimpleNamesAcrossPackagesAreRejected",
+        "scanIsOnlyAllowedInNewState",
+        "scannedBeansHaveSameInitAndProxyBehaviorAsExplicitRegistration",
+        "scanRejectsNameRegisteredExplicitlyBeforeScan",
+        "scanRegistersAnnotatedConcreteClassesAndResolvesDependencies"
+      ]
+    },
+    {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "edu.course.minispring.tests.framework.scope.PrototypeContainerTest",
+      "timestamp": null,
+      "sha256": "6f0d16f589a7e905535c58714b23a5f87c0ddfcd005feeade3cab47e1a2a1d45",
+      "methods": [
+        "singletonKeepsThePrototypeObtainedAtItsOwnCreationTime",
+        "t03EveryRequestBuildsAndInitializesANewPrototype"
+      ]
+    },
+    {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "edu.course.minispring.tests.framework.scope.PrototypeScopeTest",
+      "timestamp": null,
+      "sha256": "5752677801d1de47363eb8a4aeb37e7872048df5d4ada44573eeb601acc41470",
+      "methods": [
+        "clearDoesNotAffectLaterCreations",
+        "everyCreatedPrototypeIsInitializedButNeverDestroyedByContainer",
+        "createsNewObjectForEveryRequest",
+        "creationFailurePropagatesWithoutLeavingState"
+      ]
+    },
+    {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "edu.course.minispring.tests.framework.scope.SingletonContainerTest",
+      "timestamp": null,
+      "sha256": "61a8c9265b2270198e0b88a9ad77e667a38481b09f9ed072aca867045c9ad541",
+      "methods": [
+        "t02SingletonIsBuiltAndInitializedOnceAndReturnsTheSameProxy",
+        "t02InitializationFailureIsNotCachedAndRetryCreatesANewTarget",
+        "proxyFailureCleansUpTheInitializedTargetAndAllowsRetry"
+      ]
+    },
+    {
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "edu.course.minispring.tests.framework.scope.SingletonScopeTest",
+      "timestamp": null,
+      "sha256": "ba03955f0812856faf8113e10b39618fff37f05874663f428de311bb9751d013",
+      "methods": [
+        "differentBeanNamesAreCreatedIndependently",
+        "clearReleasesReferencesWithoutInvokingCallbacks",
+        "initializationFailureIsNotCachedAndCanBeRetried",
+        "recursiveCreationReentersScopeWithoutCorruptingCache",
+        "reusesSameFinalObjectAndCallsCreatorOnce",
+        "singletonIsInitializedOnceAndDestroyedOnceAcrossRepeatedGets",
+        "failedCreationIsNotCached"
+      ]
+    },
+    {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "edu.course.minispring.tests.integration.library.LibraryIntegrationTest",
+      "timestamp": null,
+      "sha256": "e90f7b9cae4a92e28c5082a77ac1569b07feea899f1838365e4602890e8b40fa",
+      "methods": [
+        "emailAssemblyBorrowsThroughProxyWithAopTrace",
+        "smsAssemblyBorrowsThroughLegacyClient"
+      ]
+    },
+    {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "edu.course.minispring.tests.integration.venue.VenueApplicationTest",
+      "timestamp": null,
+      "sha256": "78416d540f3720d14207b7d0ba559632116553612f20b0fc4bd88e1b4525dd25",
+      "methods": [
+        "businessFailureIsUnwrappedAndDoesNotBecomeALookupFailure",
+        "t14V02BothLookupFormsReturnTheSameFinalProxyAndEachCallExecutesOnce",
+        "t14V01ApplicationRegistersBothChannelsAndSelectsEmailWithQualifier",
+        "interfaceConstructorDependencyReceivesTheSameEnhancedVenueProxy"
+      ]
+    },
+    {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "edu.course.minispring.tests.scaffold.ModuleDependencyBoundaryTest",
+      "timestamp": null,
+      "sha256": "713053c531f7b72a57d20430ccf73f3857ef4c2e33eaa3320f82c912aebb1f57",
+      "methods": [
+        "directDependenciesRespectOwnershipBoundaries()[1]",
+        "directDependenciesRespectOwnershipBoundaries()[2]",
+        "directDependenciesRespectOwnershipBoundaries()[3]",
+        "directDependenciesRespectOwnershipBoundaries()[4]"
+      ]
+    },
+    {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "edu.course.minispring.tests.scaffold.RuntimeAnnotationContractTest",
+      "timestamp": null,
+      "sha256": "b6abe88056735e3f1199928faa8013c81633f67de4c4fb8b7cee401a8c2e0402",
+      "methods": [
+        "fourAnnotationsHaveTheRequiredRetentionAndTargets",
+        "runtimeConsumersCanReadAnnotationsFromActualDeclarations"
+      ]
+    }
+  ],
+  "coverage": [
+    {
+      "id": "T01",
+      "owner": "A",
+      "status": "通过",
+      "requirement": "名称与接口获取",
+      "code": "DefaultBeanDefinitionRegistry / DefaultBeanFactory",
+      "assertions": "名称与接口获取",
+      "witnesses": [
+        "framework.ioc.DefaultBeanFactoryTest#T01_nameAndInterfaceLookupReturnTheExposedBean",
+        "integration.venue.VenueApplicationTest#t14V02BothLookupFormsReturnTheSameFinalProxyAndEachCallExecutesOnce"
+      ]
+    },
+    {
+      "id": "T02",
+      "owner": "B",
+      "status": "通过",
+      "requirement": "单例最终代理身份与初始化一次",
+      "code": "Scope / SingletonScope / PrototypeScope / ManagedBean",
+      "assertions": "单例最终代理身份与初始化一次",
+      "witnesses": [
+        "framework.scope.SingletonContainerTest#t02SingletonIsBuiltAndInitializedOnceAndReturnsTheSameProxy"
+      ]
+    },
+    {
+      "id": "T03",
+      "owner": "B",
+      "status": "通过",
+      "requirement": "每次请求新原型并初始化",
+      "code": "Scope / SingletonScope / PrototypeScope / ManagedBean",
+      "assertions": "每次请求新原型并初始化",
+      "witnesses": [
+        "framework.scope.PrototypeContainerTest#t03EveryRequestBuildsAndInitializesANewPrototype"
+      ]
+    },
+    {
+      "id": "T04",
+      "owner": "A",
+      "status": "通过",
+      "requirement": "构造器 DI 与作用域",
+      "code": "DefaultBeanDefinitionRegistry / DefaultBeanFactory",
+      "assertions": "构造器 DI 与作用域",
+      "witnesses": [
+        "framework.ioc.DefaultBeanFactoryTest#T04_constructorDependencyUsesTheScopeProvidedReference",
+        "framework.metrics.MetricsContainerTest#t13RecursiveDependenciesAndMethodCallsDoNotCountAndScopesKeepTheirSemantics"
+      ]
+    },
+    {
+      "id": "T05",
+      "owner": "A",
+      "status": "通过",
+      "requirement": "无限定多候选歧义",
+      "code": "DefaultBeanDefinitionRegistry / DefaultBeanFactory",
+      "assertions": "无限定多候选歧义",
+      "witnesses": [
+        "framework.ioc.DefaultBeanFactoryTest#T05_ambiguousLookupAndUnqualifiedInjectionFailBeforeCreation"
+      ]
+    },
+    {
+      "id": "T06",
+      "owner": "A",
+      "status": "通过",
+      "requirement": "限定名成功、缺失和类型错误",
+      "code": "DefaultBeanDefinitionRegistry / DefaultBeanFactory",
+      "assertions": "限定名成功、缺失和类型错误",
+      "witnesses": [
+        "framework.ioc.DefaultBeanFactoryTest#T06_qualifierSelectsTheExactRegisteredCandidate",
+        "framework.ioc.DefaultBeanFactoryTest#T06_qualifierWithMissingNameIsNotSilentlyReplacedByType",
+        "framework.ioc.DefaultBeanFactoryTest#T06_qualifierWithIncompatibleRegisteredClassFailsBeforeCreatingIt"
+      ]
+    },
+    {
+      "id": "T07",
+      "owner": "A",
+      "status": "通过",
+      "requirement": "循环路径与失败后恢复",
+      "code": "DefaultBeanDefinitionRegistry / DefaultBeanFactory",
+      "assertions": "循环路径与失败后恢复",
+      "witnesses": [
+        "framework.ioc.DefaultBeanFactoryTest#T07_indirectCycleIncludesFullPathAndAllowsUnrelatedBeansAndRetry",
+        "framework.ioc.DefaultBeanFactoryTest#T07_directSelfCycleIsReportedAndDoesNotLeaveCreationMarkers"
+      ]
+    },
+    {
+      "id": "T08",
+      "owner": "B",
+      "status": "通过",
+      "requirement": "生命周期、逆序销毁与幂等",
+      "code": "DefaultLifecycleManager / MiniApplicationContext.close",
+      "assertions": "生命周期、逆序销毁与幂等",
+      "witnesses": [
+        "framework.lifecycle.LifecycleContainerTest#t08SingletonsAreDestroyedInReverseInitializationOrder",
+        "framework.lifecycle.LifecycleContainerTest#t08CloseIsIdempotent",
+        "framework.lifecycle.LifecycleContainerTest#t08DestroyFailureDoesNotStopRemainingCleanupAndIsReported"
+      ]
+    },
+    {
+      "id": "T09",
+      "owner": "C",
+      "status": "通过",
+      "requirement": "正常五步增强且目标一次",
+      "code": "JdkProxyFactory / MethodInvocation / TimingInterceptor",
+      "assertions": "正常五步增强且目标一次",
+      "witnesses": [
+        "framework.aop.JdkProxyFactoryTest#monitoredInterfaceMethodUsesRequiredChainAndInvokesTargetOnce"
+      ]
+    },
+    {
+      "id": "T10",
+      "owner": "C",
+      "status": "通过",
+      "requirement": "原异常与 finally 轨迹",
+      "code": "JdkProxyFactory / MethodInvocation / TimingInterceptor",
+      "assertions": "原异常与 finally 轨迹",
+      "witnesses": [
+        "framework.aop.JdkProxyFactoryTest#originalBusinessExceptionPropagatesAndBothFinallyStepsRun"
+      ]
+    },
+    {
+      "id": "T11",
+      "owner": "C",
+      "status": "通过",
+      "requirement": "注入代理与实现类类型拒绝",
+      "code": "JdkProxyFactory / MethodInvocation / TimingInterceptor",
+      "assertions": "注入代理与实现类类型拒绝",
+      "witnesses": [
+        "framework.aop.JdkProxyFactoryTest#contextInjectsExposedProxyAndConcreteLookupFailsClearly",
+        "framework.metrics.MetricsContainerTest#concreteProxyTypeMismatchIsAFailedLookupAndDoesNotExposeTheTarget"
+      ]
+    },
+    {
+      "id": "T12",
+      "owner": "D",
+      "status": "通过",
+      "requirement": "两成功一失败为 3/2/1，原样抛错",
+      "code": "MetricsBeanFactory / MiniApplicationContext",
+      "assertions": "两成功一失败为 3/2/1，原样抛错",
+      "witnesses": [
+        "framework.metrics.MetricsBeanFactoryTest#t12TwoSuccessesAndOneFailureCountEachOverloadOnce",
+        "framework.metrics.MetricsContainerTest#t12RealContainerCountsTwoSuccessesAndOneFailure"
+      ]
+    },
+    {
+      "id": "T13",
+      "owner": "D",
+      "status": "通过",
+      "requirement": "内部递归不计数且作用域/代理不变",
+      "code": "MetricsBeanFactory / MiniApplicationContext",
+      "assertions": "内部递归不计数且作用域/代理不变",
+      "witnesses": [
+        "framework.metrics.MetricsContainerTest#t13RecursiveDependenciesAndMethodCallsDoNotCountAndScopesKeepTheirSemantics"
+      ]
+    },
+    {
+      "id": "T14",
+      "owner": "D",
+      "status": "通过",
+      "requirement": "场地回执、通知和 AOP",
+      "code": "VenueApplication / VenueService",
+      "assertions": "场地回执、通知和 AOP",
+      "witnesses": [
+        "integration.venue.VenueApplicationTest#t14V01ApplicationRegistersBothChannelsAndSelectsEmailWithQualifier",
+        "integration.venue.VenueApplicationTest#t14V02BothLookupFormsReturnTheSameFinalProxyAndEachCallExecutesOnce"
+      ]
+    },
+    {
+      "id": "T15",
+      "owner": "E",
+      "status": "通过",
+      "requirement": "借期、状态、拒绝及归还再借",
+      "code": "AbstractBorrowWorkflow / BookState / BorrowPolicyRouter",
+      "assertions": "借期、状态、拒绝及归还再借",
+      "witnesses": [
+        "business.library.LibraryBorrowFlowTest#studentBorrowsFourteenDaysAndBookBecomesBorrowed",
+        "business.library.LibraryBorrowFlowTest#teacherBorrowsThirtyDays",
+        "business.library.LibraryBorrowFlowTest#duplicateBorrowIsRejectedAndNothingChanges",
+        "business.library.LibraryBorrowFlowTest#maintenanceBookRejectsBorrowAndNothingChanges",
+        "business.library.LibraryBorrowFlowTest#returnedBookCanBeBorrowedAgain"
+      ]
+    },
+    {
+      "id": "T16",
+      "owner": "E",
+      "status": "通过",
+      "requirement": "成功两个监听器各一次，拒绝不发布",
+      "code": "DefaultBorrowEventPublisher / NoticeListener / AuditListener",
+      "assertions": "成功两个监听器各一次，拒绝不发布",
+      "witnesses": [
+        "business.event.BorrowEventTest#successNotifiesAndAuditsExactlyOnce",
+        "business.event.BorrowEventTest#failedBorrowPublishesNoSuccessEvent"
+      ]
+    },
+    {
+      "id": "T17",
+      "owner": "E",
+      "status": "通过",
+      "requirement": "短信接口、收件人、内容、次数和 false",
+      "code": "SmsNoticeAdapter / LegacySmsClient",
+      "assertions": "短信接口、收件人、内容、次数和 false",
+      "witnesses": [
+        "business.sms.SmsNoticeAdapterTest#adapterDelegatesToLegacyClient",
+        "business.sms.SmsNoticeAdapterTest#falseResultIsMappedToNotificationFailure",
+        "business.sms.SmsNoticeAdapterTest#smsChannelSendsOnceWithCorrectRecipientAndMessage"
+      ]
+    },
+    {
+      "id": "T18",
+      "owner": "E",
+      "status": "通过",
+      "requirement": "真实容器邮件/短信配置，14/30天、状态、五步增强与渠道内容",
+      "code": "LibraryApplication / LibraryService / JdkProxyFactory",
+      "assertions": "真实容器邮件/短信配置，14/30天、状态、五步增强与渠道内容",
+      "witnesses": [
+        "integration.library.LibraryIntegrationTest#emailAssemblyBorrowsThroughProxyWithAopTrace",
+        "integration.library.LibraryIntegrationTest#smsAssemblyBorrowsThroughLegacyClient"
+      ]
+    },
+    {
+      "id": "补充1",
+      "owner": "A",
+      "status": "通过",
+      "requirement": "重复注册拒绝且不覆盖",
+      "code": "DefaultBeanDefinitionRegistry / DefaultBeanFactory",
+      "assertions": "重复注册拒绝且不覆盖",
+      "witnesses": [
+        "framework.ioc.MiniApplicationContextTest#duplicateRegistrationIsRejectedWithoutOverwritingTheOriginal"
+      ]
+    },
+    {
+      "id": "补充2",
+      "owner": "A/D",
+      "status": "通过",
+      "requirement": "关闭后获取拒绝并计外部失败",
+      "code": "MetricsBeanFactory / MiniApplicationContext",
+      "assertions": "关闭后获取拒绝并计外部失败",
+      "witnesses": [
+        "framework.metrics.MetricsContainerTest#bothLookupFormsBeforeStartAndAfterCloseCountAsFailures"
+      ]
+    },
+    {
+      "id": "选做扫描",
+      "owner": "B",
+      "status": "通过",
+      "requirement": "@Component 目录扫描只登记定义并复用现有创建流程",
+      "code": "ComponentScanner / Context.scan / Registry",
+      "assertions": "@Component 目录扫描只登记定义并复用现有创建流程",
+      "witnesses": [
+        "framework.scan.ComponentScanTest#scanRegistersAnnotatedConcreteClassesAndResolvesDependencies",
+        "framework.scan.ComponentScanTest#scannedBeansHaveSameInitAndProxyBehaviorAsExplicitRegistration",
+        "framework.scan.ComponentScanTest#scanIsOnlyAllowedInNewState",
+        "framework.scan.ComponentScanTest#duplicateSimpleNamesAcrossPackagesAreRejected",
+        "framework.scan.ComponentScanTest#scanRejectsNameRegisteredExplicitlyBeforeScan",
+        "framework.scan.ComponentScanTest#missingPackageFailsExplicitly"
+      ]
+    },
+    {
+      "id": "V01",
+      "owner": "D",
+      "status": "通过",
+      "requirement": "固定输入、记录、回执与邮件",
+      "code": "VenueApplication / VenueService",
+      "assertions": "固定输入、记录、回执与邮件",
+      "witnesses": [
+        "integration.venue.VenueApplicationTest#t14V01ApplicationRegistersBothChannelsAndSelectsEmailWithQualifier"
+      ]
+    },
+    {
+      "id": "V02",
+      "owner": "D",
+      "status": "通过",
+      "requirement": "两次获取同一最终代理",
+      "code": "VenueApplication / VenueService",
+      "assertions": "两次获取同一最终代理",
+      "witnesses": [
+        "integration.venue.VenueApplicationTest#t14V02BothLookupFormsReturnTheSameFinalProxyAndEachCallExecutesOnce"
+      ]
+    },
+    {
+      "id": "L01",
+      "owner": "E",
+      "status": "通过",
+      "requirement": "学生借阅 14 天、状态、记录与事件",
+      "code": "AbstractBorrowWorkflow / BookState / BorrowPolicyRouter",
+      "assertions": "学生借阅 14 天、状态、记录与事件",
+      "witnesses": [
+        "business.library.LibraryBorrowFlowTest#studentBorrowsFourteenDaysAndBookBecomesBorrowed",
+        "business.event.BorrowEventTest#successNotifiesAndAuditsExactlyOnce"
+      ]
+    },
+    {
+      "id": "L02",
+      "owner": "E",
+      "status": "通过",
+      "requirement": "教师 30 天、记录与两个监听器",
+      "code": "AbstractBorrowWorkflow / BookState / BorrowPolicyRouter",
+      "assertions": "教师 30 天、记录与两个监听器",
+      "witnesses": [
+        "business.library.LibraryBorrowFlowTest#teacherBorrowsThirtyDays",
+        "business.sms.SmsNoticeAdapterTest#smsChannelSendsOnceWithCorrectRecipientAndMessage"
+      ]
+    },
+    {
+      "id": "L03",
+      "owner": "E",
+      "status": "通过",
+      "requirement": "重复借阅拒绝，记录/状态/成功通知/审计不增加；队列后续继续",
+      "code": "AbstractBorrowWorkflow / BookState / BorrowPolicyRouter",
+      "assertions": "重复借阅拒绝，记录/状态/成功通知/审计不增加；队列后续继续",
+      "witnesses": [
+        "business.library.LibraryBorrowFlowTest#duplicateBorrowIsRejectedAndNothingChanges",
+        "business.command.LibraryCommandTest#commandsReuseRealContainerProxyRulesAndSuccessNotifications"
+      ]
+    },
+    {
+      "id": "L04",
+      "owner": "E",
+      "status": "通过",
+      "requirement": "维修拒绝时状态、记录、通知和审计不变",
+      "code": "AbstractBorrowWorkflow / BookState / BorrowPolicyRouter",
+      "assertions": "维修拒绝时状态、记录、通知和审计不变",
+      "witnesses": [
+        "business.library.LibraryBorrowFlowTest#maintenanceBookRejectsBorrowAndNothingChanges",
+        "business.event.BorrowEventTest#failedBorrowPublishesNoSuccessEvent"
+      ]
+    },
+    {
+      "id": "L05",
+      "owner": "E",
+      "status": "通过",
+      "requirement": "归还后可再借，非法状态归还拒绝",
+      "code": "AbstractBorrowWorkflow / BookState / BorrowPolicyRouter",
+      "assertions": "归还后可再借，非法状态归还拒绝",
+      "witnesses": [
+        "business.library.LibraryBorrowFlowTest#returnedBookCanBeBorrowedAgain",
+        "business.library.LibraryBorrowFlowTest#returningAnAvailableBookIsRejected",
+        "business.library.LibraryBorrowFlowTest#returningAMaintenanceBookIsRejected"
+      ]
+    },
+    {
+      "id": "L06",
+      "owner": "E",
+      "status": "通过",
+      "requirement": "真实容器接口调用，五步 trace 与成功通知；命令测试进一步断言代理及3次目标轨迹",
+      "code": "LibraryApplication / LibraryService / JdkProxyFactory",
+      "assertions": "真实容器接口调用，五步 trace 与成功通知；命令测试进一步断言代理及3次目标轨迹",
+      "witnesses": [
+        "integration.library.LibraryIntegrationTest#emailAssemblyBorrowsThroughProxyWithAopTrace",
+        "business.command.LibraryCommandTest#commandsReuseRealContainerProxyRulesAndSuccessNotifications"
+      ]
+    },
+    {
+      "id": "L07",
+      "owner": "E",
+      "status": "通过",
+      "requirement": "真实容器切短信，30天，旧客户端一次，号码和消息准确",
+      "code": "LibraryApplication / LibraryService / JdkProxyFactory",
+      "assertions": "真实容器切短信，30天，旧客户端一次，号码和消息准确",
+      "witnesses": [
+        "integration.library.LibraryIntegrationTest#smsAssemblyBorrowsThroughLegacyClient"
+      ]
+    },
+    {
+      "id": "L08",
+      "owner": "E",
+      "status": "通过",
+      "requirement": "短信 false 独立失败",
+      "code": "SmsNoticeAdapter / LegacySmsClient",
+      "assertions": "短信 false 独立失败",
+      "witnesses": [
+        "business.sms.SmsNoticeAdapterTest#falseResultIsMappedToNotificationFailure"
+      ]
+    },
+    {
+      "id": "默认装配",
+      "owner": "A",
+      "status": "通过",
+      "requirement": "真实Scope/生命周期/代理/统计配对，Context状态独立",
+      "code": "MiniApplicationContext()",
+      "assertions": "真实Scope/生命周期/代理/统计配对，Context状态独立",
+      "witnesses": [
+        "framework.ioc.DefaultContextAssemblyTest#defaultsWireRealScopesLifecycleProxyAndTheMatchingMetricsSnapshot",
+        "framework.ioc.DefaultContextAssemblyTest#separateContextsDoNotShareCachesLifecycleOrCounters"
+      ]
+    },
+    {
+      "id": "耗时输出",
+      "owner": "C/A",
+      "status": "通过",
+      "requirement": "正常/异常有非负纳秒输出；输出失败不替换业务结果，五步trace不变",
+      "code": "JdkProxyFactory / MethodInvocation / TimingInterceptor",
+      "assertions": "正常/异常有非负纳秒输出；输出失败不替换业务结果，五步trace不变",
+      "witnesses": [
+        "framework.aop.TimingOutputTest#elapsedNanosIsPrintedOnSuccessAndFailureWithoutChangingTrace",
+        "framework.aop.TimingOutputTest#outputFailureCannotReplaceBusinessReturnOrException"
+      ]
+    },
+    {
+      "id": "选做命令",
+      "owner": "A",
+      "status": "通过",
+      "requirement": "入队懒执行、FIFO、RuntimeException失败后继续、Error不吞、真实代理/通知/统计复用",
+      "code": "demo.library.command 五个类型 / LibraryOperations",
+      "assertions": "入队懒执行、FIFO、RuntimeException失败后继续、Error不吞、真实代理/通知/统计复用",
+      "witnesses": [
+        "business.command.LibraryCommandTest#submissionIsLazyAndBorrowAndReturnExecuteInFifoOrder",
+        "business.command.LibraryCommandTest#businessFailureIsRecordedAndLaterCommandsContinue",
+        "business.command.LibraryCommandTest#virtualMachineErrorPropagatesAndStopsTheCurrentBatch",
+        "business.command.LibraryCommandTest#commandsReuseRealContainerProxyRulesAndSuccessNotifications"
+      ]
+    },
+    {
+      "id": "模块边界",
+      "owner": "A/D",
+      "status": "通过",
+      "requirement": "四模块直接依赖精确断言；另运行实际dependency:tree",
+      "code": "父子POM / ModuleDependencyBoundaryTest",
+      "assertions": "四模块直接依赖精确断言；另运行实际dependency:tree",
+      "witnesses": [
+        "scaffold.ModuleDependencyBoundaryTest#directDependenciesRespectOwnershipBoundaries"
+      ]
+    }
+  ],
+  "status": "待审核：贡献率及新增个人体会待确认",
+  "command": "mvn clean verify",
+  "evidence_root": "E:\\作业？\\homework_2026\\软件开发框架\\MiniSpring-final\\.verification\\交付审核_20261217\\full-run-surefire",
+  "patterns": [
+    {
+      "name": "工厂思想",
+      "owner": "A",
+      "problem": "不同 Bean 需要通用反射创建与递归装配",
+      "code": "DefaultBeanFactory.construct / resolveDependency",
+      "execution": "注册元数据→唯一 public 构造器→解析参数→newInstance；core 不写业务类",
+      "reason": "将可变业务类型与稳定创建流程分开",
+      "tradeoff": "集中校验与错误信息；反射和递归使调试成本高于手工 new",
+      "alternative": "业务直接 new：小案例简单，但装配重复、依赖变化需逐处改动",
+      "evidence": "T01/T04/T05/T06/T07"
+    },
+    {
+      "name": "策略（作用域）",
+      "owner": "B",
+      "problem": "singleton 复用与 prototype 新建的计算规则不同",
+      "code": "Scope.get；SingletonScope / PrototypeScope",
+      "execution": "相同 creator 由作用域决定是否执行；成功后才缓存 ManagedBean",
+      "reason": "避免在创建器中混入两套缓存规则",
+      "tradeoff": "创建流程复用且易测；额外接口与 Scope 映射需装配",
+      "alternative": "Factory 内 switch：类型少时直接，但增加分支耦合",
+      "evidence": "T02/T03；SingletonScopeTest / PrototypeScopeTest"
+    },
+    {
+      "name": "外观",
+      "owner": "A",
+      "problem": "调用方不应逐个管理注册表、Scope、生命周期和统计组件",
+      "code": "MiniApplicationContext.register / scan / start / getBean / close",
+      "execution": "无参入口装配真实组件；状态限制和统一委托集中在 Context",
+      "reason": "以稳定公开入口组合内部子系统",
+      "tradeoff": "简化业务使用；内部装配调整仍需维护外观",
+      "alternative": "业务直接操作多个组件：灵活但容易漏清理/漏统计",
+      "evidence": "MiniApplicationContextTest；DefaultContextAssemblyTest"
+    },
+    {
+      "name": "代理",
+      "owner": "C",
+      "problem": "业务接口需要透明增强且依赖注入必须拿到最终代理",
+      "code": "JdkProxyFactory.createProxyIfNeeded / Handler.invoke",
+      "execution": "识别实现方法 @Monitored；Proxy.newProxyInstance；未标记方法直达目标",
+      "reason": "让业务实现不依赖增强调度",
+      "tradeoff": "横切代码集中；仅支持接口，按实现类取增强 Bean 不兼容",
+      "alternative": "业务内写日志计时：直接但重复侵入",
+      "evidence": "T09/T10/T11；LibraryIntegrationTest"
+    },
+    {
+      "name": "责任链",
+      "owner": "C",
+      "problem": "日志外层与计时内层必须固定顺序且异常时都退出",
+      "code": "MethodInvocation.proceed；LoggingInterceptor / TimingInterceptor",
+      "execution": "log-enter→timer-start→target→timer-end→log-exit；每次调用独立上下文",
+      "reason": "以逐层 proceed 组合两个增强职责",
+      "tradeoff": "目标一次、finally 可验证；必须维护链顺序与每次调用状态",
+      "alternative": "单个大 InvocationHandler：类型更少但职责混合",
+      "evidence": "T09/T10；JdkProxyFactoryTest；TimingOutputTest"
+    },
+    {
+      "name": "装饰器",
+      "owner": "D",
+      "problem": "观测获取次数不能改变 DI 与作用域/AOP 语义",
+      "code": "MetricsBeanFactory.getBean / measure / getBeanAccessStats",
+      "execution": "组合 BeanFactory，两个重载各委托一次；快照 total=success+failed",
+      "reason": "外部观测与内部创建分离",
+      "tradeoff": "可复用原工厂；装配必须让快照与包装器指向同一实例",
+      "alternative": "在 DefaultBeanFactory 内计数：简单但易重复统计内部依赖",
+      "evidence": "T12/T13；MetricsContainerTest"
+    },
+    {
+      "name": "策略（借期）",
+      "owner": "E",
+      "problem": "学生和教师借期不同，固定工作流不应持有身份分支",
+      "code": "BorrowPolicyRouter.loanDays；StudentBorrowPolicy / TeacherBorrowPolicy",
+      "execution": "按当前请求身份选择算法，分别返回14/30",
+      "reason": "把变化算法与固定借阅步骤隔离",
+      "tradeoff": "规则局部化；路由器仍需选择且内部创建无状态策略",
+      "alternative": "流程内 if/else：小需求直接，增加身份需修改主流程",
+      "evidence": "BorrowPolicyRouterTest；T15"
+    },
+    {
+      "name": "状态",
+      "owner": "E",
+      "problem": "不同图书状态允许的借还操作不同",
+      "code": "BookState.borrow / returnBook；AvailableState / BorrowedState / MaintenanceState",
+      "execution": "AVAILABLE 借出变 BORROWED；BORROWED 归还变 AVAILABLE；其余拒绝",
+      "reason": "把状态行为和转换放到状态对象",
+      "tradeoff": "拒绝路径清楚；类数量增加、需理解委托",
+      "alternative": "Book 内枚举 switch：较短但行为易散落",
+      "evidence": "T15；LibraryBorrowFlowTest"
+    },
+    {
+      "name": "模板方法",
+      "owner": "E",
+      "problem": "定位、计算、状态改变、记录和事件顺序固定，借期算法可替换",
+      "code": "AbstractBorrowWorkflow.borrow(final)；StandardBorrowWorkflow.computeLoanDays",
+      "execution": "findBook→computeLoanDays→book.borrow→addRecord→publish；子类覆盖计算步骤",
+      "reason": "固定成功副作用次序，只开放必要变点",
+      "tradeoff": "防止复制流程漏步骤；继承限制结构且顺序变更需改模板",
+      "alternative": "各实现复制完整流程：易理解但重复与漂移",
+      "evidence": "T15/T16；LibraryBorrowFlowTest 验证实际模板流程，覆盖点另经源码核对"
+    },
+    {
+      "name": "观察者",
+      "owner": "E",
+      "problem": "借阅成功后通知和审计是不同关注点",
+      "code": "DefaultBorrowEventPublisher.publish / addListener；NoticeListener / AuditListener",
+      "execution": "成功同步发布 BorrowSucceededEvent；NoticeListener 后 AuditListener；拒绝不发布",
+      "reason": "工作流只依赖发布接口",
+      "tradeoff": "新增监听者无需改流程；监听失败可中断后续，不提供事务/异步",
+      "alternative": "工作流直接调用通知和审计：简单但强耦合",
+      "evidence": "T16；BorrowEventTest；命令真实集成测试"
+    },
+    {
+      "name": "适配器",
+      "owner": "E",
+      "problem": "旧短信客户端 boolean pushText 与业务 void send 不同",
+      "code": "SmsNoticeAdapter.send → LegacySmsClient.pushText(String,String)",
+      "execution": "组合 final 客户端；保留收件人和内容，false 转 NotificationFailedException",
+      "reason": "隔离第三方签名和返回值约定",
+      "tradeoff": "业务可切换渠道；多一层类型，失败不回滚借阅",
+      "alternative": "业务直接依赖旧接口：少一层但传播第三方约定",
+      "evidence": "T17/T18/L07/L08；SmsNoticeAdapterTest"
+    }
+  ],
+  "notes": [
+    "历史A/B协作测试含替身；默认装配、场地、图书、扫描和命令集成使用真实组件。",
+    "图书实际先计算借期再判定状态，与任务书文字顺序有差异；按组长决定保留代码并披露。",
+    "MiniApplicationContext类头Javadoc仍有默认装配未实现的历史措辞；实际无参构造器已实现，本轮冻结源码不改注释。",
+    "个人信息已确认；已有B/D总结经本人确认；贡献率及A/C/E新增体会草稿仍待确认。",
+    "当前XML见证不等于覆盖所有任意输入或选做范围之外的场景。"
+  ]
+}
