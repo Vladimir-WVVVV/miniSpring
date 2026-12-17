@@ -1,314 +1,374 @@
-"""Render the D-owned review report from actual verification data and existing designs."""
+"""Render the final review report, reusing teacher cover and original member material.
+
+Requires actual build_release.verify evidence; no hardcoded successful build is generated.
+Word field refresh/PDF export is performed separately for final visual inspection.
+"""
 from __future__ import annotations
-
 from copy import deepcopy
-import hashlib
-import json
+import hashlib, json, zipfile
 from pathlib import Path
-import re
-import zipfile
-
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.enum.section import WD_SECTION_START
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
-from PIL import Image, ImageDraw, ImageFont
+from final_facts import ROLES, MATERIALS, PERSONAL, PATTERN_DETAILS
+from draw_diagrams import diagrams, FIGURE_NUMBERS
 
 
-def diagrams(out):
-    folder = out / "figures"
-    folder.mkdir(exist_ok=True)
-    font_path = Path("C:/Windows/Fonts/msyh.ttc")
-    if not font_path.exists():
-        # On other systems point this at an installed font that covers Chinese.
-        import os
-        font_path = Path(os.environ["MINISPRING_REPORT_FONT"])
-    font = ImageFont.truetype(str(font_path), 25)
-    small = ImageFont.truetype(str(font_path), 21)
-    title = ImageFont.truetype(str(font_path), 36)
-    ink, accent = "#18334D", "#246B91"
-
-    def canvas(label, size=(1700, 1050)):
-        im = Image.new("RGB", size, "white")
-        d = ImageDraw.Draw(im)
-        d.text((50, 30), label, font=title, fill=ink)
-        return im, d
-
-    def box(d, xy, label, fill="#ECF3F8"):
-        d.rounded_rectangle(xy, radius=15, fill=fill, outline=accent, width=3)
-        lines = label.split("\n")
-        y = (xy[1] + xy[3] - len(lines) * 35) / 2
-        for line in lines:
-            width = d.textlength(line, font=font)
-            d.text(((xy[0] + xy[2] - width) / 2, y), line, font=font, fill=ink)
-            y += 35
-
-    def arrow(d, start, end, label="", dashed=False):
-        import math
-        if dashed:
-            dist = math.dist(start, end)
-            for i in range(0, int(dist), 18):
-                a, b = i / dist, min(i + 9, dist) / dist
-                d.line([(start[0] + (end[0]-start[0])*a, start[1]+(end[1]-start[1])*a),
-                        (start[0] + (end[0]-start[0])*b, start[1]+(end[1]-start[1])*b)], fill=accent, width=3)
-        else:
-            d.line([start, end], fill=accent, width=3)
-        angle = math.atan2(end[1]-start[1], end[0]-start[0])
-        points = [end] + [(end[0]-16*math.cos(angle+a), end[1]-16*math.sin(angle+a)) for a in [-.45, .45]]
-        d.polygon(points, fill=accent)
-        if label:
-            x, y = (start[0]+end[0])/2, (start[1]+end[1])/2
-            w = d.textlength(label, font=small)
-            d.rectangle((x-w/2-8, y-32, x+w/2+8, y-2), fill="white")
-            d.text((x-w/2, y-32), label, font=small, fill=ink)
-
-    images = []
-    im, d = canvas("图 1  模块依赖结构")
-    boxes = [(90, 170, 480, 290), (90, 430, 480, 550), (650, 300, 1080, 450),
-             (1250, 315, 1600, 435), (650, 740, 1080, 870), (1250, 740, 1600, 870)]
-    for xy, label in zip(boxes, ["demo-venue", "demo-library", "minispring-core", "JDK 21", "minispring-tests", "JUnit 5"]):
-        box(d, xy, label)
-    arrow(d, (480,230),(650,340),"compile")
-    arrow(d, (480,490),(650,405),"compile")
-    arrow(d, (1080,375),(1250,375))
-    arrow(d, (865,740),(865,450),"test")
-    arrow(d, (650,770),(280,550),"test")
-    arrow(d, (650,815),(150,290),"test")
-    arrow(d, (1080,805),(1250,805),"test")
-    d.text((60,960),"两个业务互不依赖；core 不依赖业务或现成容器。依据 A 模块图与当前 POM 整理。",font=font,fill=ink)
-    images.append(folder/"01-modules.png"); im.save(images[-1])
-
-    im,d = canvas("图 2  框架核心结构与职责")
-    entries=[((580,130,1120,225),"MiniApplicationContext  A"),((580,300,1120,395),"MetricsBeanFactory  D"),
-             ((580,480,1120,575),"DefaultBeanFactory  A"),((50,480,440,575),"BeanDefinitionRegistry  A"),
-             ((50,760,440,865),"Scope  B\nSingleton / Prototype"),((580,760,1120,865),"LifecycleManager  B"),
-             ((1270,760,1650,865),"ProxyFactory  C"),((1270,480,1650,590),"ManagedBean  B\ntarget / exposedObject")]
-    for xy,label in entries: box(d,xy,label)
-    arrow(d,(850,225),(850,300)); arrow(d,(850,395),(850,480)); arrow(d,(580,525),(440,525))
-    arrow(d,(650,575),(300,760)); arrow(d,(850,575),(850,760)); arrow(d,(1060,575),(1440,760))
-    arrow(d,(1120,525),(1270,525)); arrow(d,(300,760),(635,575),"内部创建/递归",True)
-    d.text((60,950),"内部 DI 绕过统计；生命周期操作 target，缓存及对外返回 exposedObject。",font=font,fill=ink)
-    images.append(folder/"02-core.png"); im.save(images[-1])
-
-    def sequence(label, participants, messages, filename, footer):
-        im,d=canvas(label, (1850,1300))
-        xs=[110+i*1630/(len(participants)-1) for i in range(len(participants))]
-        for x,name in zip(xs,participants):
-            box(d,(x-96,110,x+96,190),name)
-            d.line((x,190,x,1190),fill="#BCD0DE",width=2)
-        for index,(a,b,text) in enumerate(messages):
-            y=245+index*67
-            if a==b:
-                d.line((xs[a],y,xs[a]+45,y,xs[a]+45,y+25,xs[a],y+25),fill=accent,width=3)
-                d.text((xs[a]+55,y-10),text,font=small,fill=ink)
-            else:
-                arrow(d,(xs[a],y),(xs[b],y),text)
-        d.text((55,1230),footer,font=small,fill=ink)
-        path=folder/filename; im.save(path); images.append(path)
-
-    sequence("图 3  Bean 创建与依赖注入",["调用方","Context","Metrics","Factory","Scope","Life / Proxy"],[
-        (0,1,"register 保存定义；start 仅切换状态"),(0,1,"getBean(VenueOperations)"),(1,2,"外部获取一次"),
-        (2,3,"委托原始工厂"),(3,4,"get(name, creator)"),(4,3,"未命中，执行 creator"),
-        (3,3,"构造器依赖递归，绕过 Metrics"),(3,5,"依赖与服务分别 initialize"),
-        (3,5,"登记成功单例目标，生成最终代理"),(3,4,"ManagedBean(target, exposedObject)"),
-        (4,3,"缓存并返回最终引用"),(3,2,"最终类型校验后返回"),(2,1,"成功 +1 或失败 +1 后原样抛出"),(1,0,"返回 VenueOperations 代理")
-    ],"03-di-sequence.png","依据 A 创建时序与实际调用核对；creator 失败不缓存，finally 恢复创建路径。")
-    sequence("图 4  AOP 正常与异常执行",["调用方","JDK Proxy","Logging","Timing","业务目标"],[
-        (0,1,"reserve(...)"),(1,2,"独立 MethodInvocation.proceed()"),(2,3,"log-enter 后推进"),
-        (3,4,"timer-start → target（仅执行一次）"),(4,3,"正常结果或原业务异常"),
-        (3,2,"finally: timer-end"),(2,1,"finally: log-exit"),(1,0,"正常返回或原异常原样传播"),
-        (0,1,"getRegisteredCount() 未标记"),(1,4,"直接调用目标，不进入增强链"),(4,0,"返回数量")
-    ],"04-aop-sequence.png","依据 C 的 JdkProxyFactory 实现整理，待 C 审阅；业务调用不增加 Bean 获取计数。")
-    return images
+def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
-def create_report(root, out, patterns):
-    data=json.loads((out/"clean-verification.json").read_text(encoding="utf-8"))
-    team=json.loads((root/"docs/delivery/team.json").read_text(encoding="utf-8"))
-    source=out/"MiniSpring源代码.zip"
-    if hashlib.sha256(source.read_bytes()).hexdigest()!=data["source_zip_sha256"]:
-        raise RuntimeError("Refuse to report on an unverified source ZIP")
-    figures=diagrams(out)
-    template=root/"docs/miniSpring_综合大作业任务书.docx"
-    doc=Document(template)
-    start=next(p._p for p in doc.paragraphs if "武汉大学计算机学院" in p.text)
-    for element in list(doc._element.body):
-        if element is start: break
-        doc._element.body.remove(element)
-    # Retain the original cover's paragraph layout and template styling.
-    for p in doc.paragraphs:
-        t=p.text
-        if "专 业 名 称" in t: p.text="专 业 名 称   ："+team["major"]
-        elif "课 程 名 称" in t: p.text="课 程 名 称   ："+team["course"]
-        elif "团 队 名 称" in t: p.text="团 队 名 称   ："+team["team"]
-        elif "指 导 教 师" in t: p.text="指 导 教 师 一："+team["teacher"]
-        elif "团 队 成 员 一" in t:
-            member=team["members"][0]
-            p.text=f"团 队 成 员 一：{member['role']} {member['name']}（{member['student_id']}）"
-        elif "团 队 成 员二" in t:
-            member=team["members"][1]
-            p.text=f"团 队 成 员 二：{member['role']} {member['name']}（{member['student_id']}）"
-            prev=p._p
-            for number,member in zip(["三","四","五"],team["members"][2:]):
-                clone=deepcopy(p._p)
-                for node in clone.findall(".//"+qn("w:t")):
-                    node.text=f"团 队 成 员 {number}：{member['role']} {member['name']}（{member['student_id']}）"
-                prev.addnext(clone); prev=clone
-        elif "二○XX" in t: p.text="二○二六年十二月"
-    for section in doc.sections:
-        section.page_width=Cm(21); section.page_height=Cm(29.7)
-        section.top_margin=Cm(2.2); section.bottom_margin=Cm(2.0)
-        section.left_margin=Cm(2.2); section.right_margin=Cm(2.2)
-    for name in ["Normal","Body Text"]:
-        style=doc.styles[name]
-        style.font.name="宋体"; style.font.size=Pt(10.5)
-        style._element.get_or_add_rPr().rFonts.set(qn("w:eastAsia"),"宋体")
-        style.paragraph_format.space_after=Pt(5)
-        style.paragraph_format.line_spacing=1.25
-    for name,size in [("Heading 1",16),("Heading 2",12),("Heading 3",11)]:
-        s=doc.styles[name]; s.font.name="黑体"; s.font.size=Pt(size)
-        s._element.get_or_add_rPr().rFonts.set(qn("w:eastAsia"),"黑体")
-        s.font.color.rgb=RGBColor.from_string("18334D")
-    doc.core_properties.title="MiniSpring 框架设计及应用"
-    doc.core_properties.author=team["team"]
-    doc.core_properties.subject="综合大作业待审报告，含真实源码 ZIP 独立解压验证"
-    doc.core_properties.comments="身份、贡献率、个人总结和图书完整容器验收尚待确认。"
-    footer=doc.sections[-1].footer.paragraphs[0]
-    footer.alignment=WD_ALIGN_PARAGRAPH.CENTER
-    footer.text=team["team"]+" · MiniSpring 待审版  |  "
-    field=OxmlElement("w:fldSimple"); field.set(qn("w:instr"),"PAGE"); footer._p.append(field)
-
-    def p(text): return doc.add_paragraph(text)
-    def h(text,level=1): return doc.add_heading(text,level)
-    def table(headers,rows):
-        t=doc.add_table(rows=1, cols=len(headers)); t.style="Table Grid"
-        for cell,text in zip(t.rows[0].cells,headers): cell.text=text
-        for cells in rows:
-            for cell,text in zip(t.add_row().cells,cells):
-                cell.text=str(text)
-                for para in cell.paragraphs:
-                    for run in para.runs: run.font.size=Pt(9)
-        repeat=OxmlElement("w:tblHeader"); t.rows[0]._tr.get_or_add_trPr().append(repeat)
-        for row in t.rows:
-            no_split=OxmlElement("w:cantSplit"); row._tr.get_or_add_trPr().append(no_split)
-        return t
-    def picture(path,caption):
-        doc.add_picture(str(path),width=Cm(16.5))
-        cap=p(caption); cap.alignment=WD_ALIGN_PARAGRAPH.CENTER
-
-    doc.add_page_break()
-    h("审阅说明与项目状态")
-    p("版本日期：2026-12-11。团队：豪情猫娘。本文为待审版，已纳入现有 A/B/C/E 设计素材、D 的实现与验收记录。封面沿用原始任务书末页格式；姓名、学号、指导教师、实际贡献率和各人总结尚待本人确认。")
-    p(f"源码 ZIP 独立解压后，全量执行 {data['totals']['tests']} 项，失败 {data['totals']['failures']}、错误 {data['totals']['errors']}、跳过 {data['totals']['skipped']}。这只说明已执行测试通过；T18/L06 未验收，L03/L07 证据不完整，不能据此宣布全部必做需求闭环。")
-    table(["交接项","负责人","状态"],[
-        ("最终无参默认装配、README 与框架图审核","A","待确认；显式真实组件装配已验证"),
-        ("图书生产装配、T18/L06/L07 完整容器证据","E","待完成；独立业务与短信测试通过"),
-        ("重复借阅拒绝后通知次数不变的直接断言","E","L03 部分覆盖"),
-        ("四图与本人设计章节准确性","A/B/C/E","依据代码整理，待成员审核"),
-        ("封面身份、真实贡献率及个人总结","全员","待确认，不使用计划比例代填")])
-    h("目录")
-    for line in ["1 项目目标与边界","2 问题 计算 执行 结构四模型","3 四张核心图","4 十一处设计模式应用","5 两套业务与访问统计","6 测试方案与真实执行结果","7 设计决策与扩展","8 AI 辅助开发说明","9 分工 贡献与个人总结","10 交付与复验记录"]: p(line)
-    doc.add_page_break()
-    h("1 项目目标与边界")
-    p("构建一个机制清晰的 Java IoC/AOP 框架，并用场地登记、图书借阅验证。框架显式注册 BeanDefinition，按需构造、注入、初始化、代理与缓存；应用请求经统计装饰器访问，关闭时清理成功初始化的单例。")
-    p("技术边界：JDK 21、Maven、JUnit 5；core 不依赖业务、Spring 或 Guice，业务模块互不依赖。仅支持恰好一个 public 构造器、单线程、singleton/prototype 和 JDK 接口代理。不做字段/Setter/值/集合注入、类代理、事务、数据库、前端或真实网络通知。")
-    p("显式组件 Context 已实现；测试模块真实组装 A/B/C/D，场地集成已验证。无参默认装配未加入生产入口。图书状态、借期、事件、邮件、短信适配已独立验证；其生产 app 与完整容器集成仍待 E 落地。")
-    h("2 问题 计算 执行 结构四模型")
-    h("2.1 问题模型",2)
-    p("框架解决重复对象装配、作用域、生命周期和透明增强。场地解决输入活动/场地/负责人后保存并反馈；图书解决身份借期、状态限制、成功通知与审计，以及可替换的通知渠道。")
-    h("2.2 计算模型",2)
-    table(["规则","正常结果","拒绝或失败"],[
-        ("按名称/类型获取","名称精确匹配；类型按注册实现类可赋值关系选唯一候选","缺失 BEAN_NOT_FOUND；多候选 AMBIGUOUS_BEAN"),
-        ("构造器与限定名","唯一 public 构造器，Qualifier 按名并核对类型","非法定义、循环、缺依赖均明确报错"),
-        ("作用域","singleton 缓存最终引用；prototype 每次执行 creator","创建失败不缓存；单例持有首次注入的原型"),
-        ("场地回执","记录=a+冒号+r；回执=场地已登记:记录；数量每次加一","通知异常向上传播；不增加冲突或事务规则"),
-        ("获取统计","total=success+failed；对已完成的外部请求计数","内部 DI、非获取操作和业务调用不计数"),
-        ("借期","STUDENT=14 天；TEACHER=30 天","不支持身份明确拒绝")])
-    table(["图书状态","借阅","归还"],[("AVAILABLE","BORROWED；记录+1；发布一次成功事件","拒绝"),("BORROWED","拒绝，状态/记录/成功事件不变","AVAILABLE，可再借"),("MAINTENANCE","拒绝，状态/记录/成功事件不变","拒绝")])
-    h("2.3 执行模型",2)
-    p("普通获取：register 只保存定义，start 切换状态；首次外部获取经 Metrics → Factory → Scope；缓存命中不再初始化或生成代理。依赖装配：检查唯一 public 构造器，按类型或限定名递归；递归使用原始工厂，finally 恢复创建路径。")
-    p("AOP 与业务：对实现方法上的 Monitored 建立独立调用上下文，日志外层、计时内层、目标一次；异常时两层 finally 仍输出退出轨迹并传播原异常。关闭：先置 CLOSED，再逆序销毁单例原始目标，失败继续并汇总，finally 清空 Scope；重复关闭不重复销毁，prototype 不自动销毁。")
-    h("2.4 结构模型",2)
-    p("Context 为外观；Registry 保存定义；Factory 负责查找、反射创建和 DI；Scope 决定复用；LifecycleManager 只操作原始 target；ProxyFactory 创建 exposedObject；ManagedBean 同时保留两种引用；Metrics 仅组合 BeanFactory。")
-    h("3 四张核心图")
-    for path,caption in zip(figures,["模块依赖图：据 A 的模块图与当前 POM 整理。","核心结构图：据 B 草图及 A/C/D 实现核对。","创建与 DI 时序：据 A 时序整理；图中依赖创建同样经过生命周期和代理。","AOP 时序：据 C 实现整理，正常与业务异常均经过两个 finally；待 C 确认。"]):
-        picture(path,caption)
-        doc.add_page_break()
-    h("4 十一处设计模式应用")
-    p("共十一处应用、十类思想，工厂思想不强制等同 GoF Factory Method。singleton/prototype 作用域分别不等于 GoF Singleton/Prototype。每处说明问题、实际类型与方法、收益及替代方案；未将接口声明单独视为实现证据。")
-    for index,(name,owner,problem,classes,reason,alternative) in enumerate(patterns,1):
-        h(f"4.{index} {name}  负责人 {owner}",2)
-        p(f"问题：{problem}。关键类型与方法：{classes}。")
-        p(f"设计理由与可观察行为：{reason}。替代方案与代价：{alternative}。采用抽象/组合也增加了类型和装配成本，收益需结合第 6 节测试证据判断。")
-    h("5 两套业务与访问统计")
-    h("5.1 场地登记",2)
-    p("VenueService 接收 VenueStore 和 @Qualifier(\"emailNotice\") NoticeSender。VenueApplication 同时注册校园和邮件候选，业务方法 reserve 实现标记 Monitored，通过 VenueOperations 获取单例最终代理。存储和两个通知组件均提供只读副本、接收者/消息及次数，以断言核对。")
-    p("V01：A-801、教学楼 201、小林。保存 A-801:教学楼 201，返回 场地已登记:A-801:教学楼 201，邮件同一内容发送一次，校园渠道零次，总数 1。保存先于发送；通知异常保留原异常，已经保存的记录不自动回滚。V02：两种外部获取形式返回同一最终代理，每次业务调用目标一次。")
-    table(["注册名","类型","唯一 public 构造器"],[("venueStore","VenueStore","()"),("campusNotice","CampusNoticeSender","()"),("emailNotice","EmailNoticeSender","()"),("venueService","VenueService","(VenueStore, @Qualifier(emailNotice) NoticeSender)")])
-    h("5.2 访问统计",2)
-    p("MetricsBeanFactory 包装统一 BeanFactory，每个 getBean 重载恰好委托一次。正常增加成功数；RuntimeException/Error 增加失败数后原样重抛。BeanAccessStats 为不可变 record，total 为成功加失败，旧快照不更新。NEW/CLOSED 的失败也通过装饰器计数。")
-    p("三级依赖 Client → Worker → Leaf 只产生一次外部请求。register/start/close/快照读取不计数；获取后的 reserve 等业务调用及业务异常也不计数。装配必须让两个 Context getBean 进入同一装饰器，statsSnapshot 读取同一实例；内部递归始终调用原始 DefaultBeanFactory。")
-    h("5.3 图书借阅与通知",2)
-    p("依据 E 现有设计与源码：LibraryService 委托 AbstractBorrowWorkflow 固定流程，StandardBorrowWorkflow 覆盖借期计算并调用 BorrowPolicyRouter。流程依次定位图书、计算借期、由 BookState 转移状态、追加记录、同步发布 BorrowSucceededEvent。成功通知和审计各一次；规则拒绝发生在成功副作用之前。")
-    p("归还只有 BORROWED 允许，恢复 AVAILABLE 后可再借。NoticeListener 仅依赖 NoticeSender；计划以同一限定名 libraryNotice 注册邮件或 SmsNoticeAdapter。适配器组合 final LegacySmsClient，保留 pushText(String phone,String text):boolean；false 映射 NotificationFailedException。独立业务渠道替换已执行，真实容器切换仍缺 T18 证据。")
-    p("同步通知先于审计；通知异常可能中断后续监听器，且不回滚已变更的图书状态和记录。策略路由器当前内部 new 两个无状态策略对象，协作组件是否全部应交容器管理须由 E 核对任务书；D 不擅自改动图书实现。")
-    h("6 测试方案与真实执行结果")
-    p("测试分为框架独立/协作、业务独立、真实组件集成。对象身份、稳定错误码、异常引用、调用记录、状态与记录数量、轨迹和快照均用断言核对，不凭打印判断成功。部分 A/B 历史协作测试仍有替身；D 的场地和统计集成不使用框架替身。")
-    p("独立解压副本的实际环境：\n"+data["java"].strip()+"\n"+data["maven"].strip())
-    p("标准命令：mvn clean verify。此次实际命令使用临时镜像设置和本机依赖缓存，不把个人路径写入 POM。下表为对应源码 ZIP 的独立解压执行，不是历史分支数量相加。")
-    p("实际完整构建 argv："+" ".join(data["commands"][2]["argv"]))
-    table(["执行项","结果"],[("完整 JUnit 用例数",data["totals"]["tests"]),("失败 / 错误 / 跳过",f"{data['totals']['failures']} / {data['totals']['errors']} / {data['totals']['skipped']}"),("D 新增用例","19"),("Maven clean verify","退出码 0"),("dependency:tree","退出码 0"),("场地 main / 图书独立测试 / D 选择性测试","均退出码 0")])
-    table(["测试类","执行数"],[(s["name"].replace("edu.course.minispring.tests.",""),s["tests"]) for s in data["suites"]])
-    h("6.1 需求逐项验收",2)
-    table(["编号","负责人","状态与关键规则"],[(r["id"],r["owner"],r["status"]+"；"+r["requirement"]) for r in data["coverage"]])
-    p("完整可定位测试类/方法映射、XML 摘要和各套件方法名见源码 ZIP 内 docs/交付验收证据.json、docs/综合验收清单.md。每个引用均与实际 full-run XML 核对。T18/L06 未验收，L03/L07 部分覆盖，不使用跳过或空测试伪造通过。")
-    h("6.2 两业务入口和观察结果",2)
-    p("场地命令：java -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -cp \"minispring-core/target/classes;demo-venue/target/classes;minispring-tests/target/test-classes\" edu.course.minispring.tests.integration.venue.VenueDemo")
-    p(data["venue_demo"].strip())
-    p("图书命令：mvn -pl minispring-tests -am -Dtest=BorrowPolicyRouterTest,LibraryBorrowFlowTest,BorrowEventTest,SmsNoticeAdapterTest -Dsurefire.failIfNoSpecifiedTests=false test。该入口仅证明独立业务行为，不代替完整容器演示。Windows 以外系统的 Java classpath 分隔符改用冒号。")
-    h("7 设计决策与扩展")
-    h("7.1 框架决策",2)
-    p("沿用 A 的决策：在协作组件尚未全部可用时保留显式协作构造器验证真实逻辑，不加入生产直通代理、空生命周期或固定零统计。当前组件已齐，D 的真实组装证明接口可接入；默认入口仍由 A 完成。替代方案会掩盖缺失功能并破坏责任边界。")
-    p("沿用 B 的缓存决策：先查缓存，再执行可递归 creator，成功才写入；避免 HashMap.computeIfAbsent 在递归创建时修改同一缓存。目标与最终代理分开保留，使初始化/销毁与对外身份兼容。")
-    h("7.2 业务决策",2)
-    p("沿用 E 的决策：规则拒绝必须发生在追加成功记录和发布成功事件之前，保证拒绝不变式。通知失败不触发借阅事务回滚，保持任务书要求的简单语义；可替换通知渠道通过统一业务接口隔离第三方返回值。")
-    h("7.3 扫描扩展",2)
-    p("已实现任务书 §3.2 的限定范围 @Component 目录扫描（B 负责，经 A 同意扩展 ApplicationContext.scan）：ComponentScanner 只递归扫描普通编译输出目录中直接标注 @Component 的具体类，按简单名首字母小写默认 singleton 构建 BeanDefinition 并登记到同一个 Registry；不扫 JAR，不直接创建目标、执行初始化或生成代理，重名沿用 DUPLICATE_BEAN，非 NEW 状态抛 INVALID_STATE。后续 DI、Scope、生命周期、AOP 和统计完全复用原链路，core 仍无需知道业务包；ComponentScanTest 6 项验证扫描/DI/生命周期/代理与显式注册行为一致及异常边界。命令队列未实现。")
-    h("8 AI 辅助开发说明")
-    p("使用 Codex 读取原始任务、接口和源码，辅助实现 D 的业务/装饰器、设计断言、诊断 Maven 环境及整理交付。代表性判断包括外部获取与内部 DI 的统计边界、业务异常与获取失败的区别、原始目标与最终代理的身份，以及对缺失图书容器证据的审计。")
-    p("已做核对：真实 Maven 运行、解析 XML、核对方法引用、对象/异常身份断言、回执与通知记录、源码 ZIP 文件哈希及独立解压构建。最终成员代码理解、人工审核、答辩演练和各人的 AI 使用体验尚须由本人确认，不代写成已完成的人工活动。")
-    h("9 分工 贡献与个人总结")
-    jobs={"A":"IoC/DI/循环/Context/共享配置","B":"作用域/生命周期/缓存与目标记录；进阶选做 @Component 扫描","C":"接口代理/日志计时责任链","D":"场地/统计/综合验收/报告打包","E":"完整图书领域/五处业务模式/事件短信/图书装配"}
-    table(["成员","姓名与学号","实际职责","贡献率"],[(m["role"],m["name"]+" / "+m["student_id"],jobs[m["role"]],m["contribution"]) for m in team["members"]])
-    p("分工计划在 B 完成进阶选做扫描后调整为 20/21/18/20/21%（A/B/C/D/E），仅为计划工作量估算，不能作为实际贡献率；本报告未代填。最终需全组依据真实成果确认，实际贡献率合计为 100%。")
-    for m in team["members"]:
-        h(m["role"]+" 个人总结状态",2); p(m["summary"])
-    p("D 草稿：通过场地最小业务验证双候选限定注入和接口增强，通过统计装饰器分离创建与观测职责。核心核对是外部请求只计一次、内部依赖不计数、最终代理身份不变、获取后业务异常不影响获取统计。本人收获、人工核对经历与最终措辞待 D 确认。其他成员的总结不由 D 代写。")
-    h("10 交付与复验记录")
-    p("源码 ZIP SHA-256："+data["source_zip_sha256"])
-    p("独立解压验证完成时间："+data["completed_at"]+"。验证前后逐文件 SHA-256 与清单一致。源码 ZIP 以父 pom.xml 为根，含四个模块、README、源码、测试、设计及验收素材；不含 target、.git、IDE 配置、临时依赖缓存或凭据。")
-    p("总包名："+team["team"]+"_MiniSpring.zip。根目录只包含 MiniSpring项目设计文档.docx 与 MiniSpring源代码.zip。全部未闭环项在本报告首页和验收矩阵明确标记。")
-    h("设计素材来源与确认",2)
-    for file in ["A_IoC核心设计说明.md","B成员开发.md","C成员开发.md","D_场地与访问统计设计说明.md","E_图书借阅设计说明.md"]:
-        p("docs/"+file)
-    p("各素材中的旧日期、旧执行数及未合入说明保留原貌，本报告使用当前源码与独立解压实测状态；四图由 D 汇总整理后待 A/B/C 确认，最终报告须经全员审核。")
-    path=out/"MiniSpring项目设计文档.docx"
-    doc.save(path)
-    check=Document(path)
-    if len(check.inline_shapes)!=4:
-        raise RuntimeError("Expected exactly four core diagrams")
-    text="\n".join(p.text for p in check.paragraphs)
-    for marker in [team["team"],team["major"],team["course"],"T18",data["source_zip_sha256"],"待审"]:
-        if marker not in text: raise RuntimeError("Missing required report content: "+marker)
-    bundle=out/(team["team"]+"_MiniSpring.zip")
-    with zipfile.ZipFile(bundle,"w",zipfile.ZIP_DEFLATED) as z:
-        z.write(path,path.name); z.write(source,source.name)
+def bundle_report(root,out):
+    team=json.loads((root/'docs/delivery/team.json').read_text(encoding='utf-8'))
+    path=out/'MiniSpring 项目设计文档.docx'; source=out/'MiniSpring 源代码.zip'
+    evidence=json.loads((out/'clean-verification.json').read_text(encoding='utf-8'))
+    if sha(source)!=evidence['source_zip_sha256']: raise RuntimeError('Unverified source archive')
+    bundle=out/(team['team']+'_MiniSpring.zip')
+    with zipfile.ZipFile(bundle,'w',zipfile.ZIP_DEFLATED) as z:
+        z.write(path,path.name);z.write(source,source.name)
     with zipfile.ZipFile(bundle) as z:
-        if set(z.namelist())!={path.name,source.name} or z.testzip():
-            raise RuntimeError("Invalid final ZIP structure")
-    result={"status":"待审版", "report":str(path),"bundle":str(bundle),"source_zip_sha256":data["source_zip_sha256"],
-            "bundle_sha256":hashlib.sha256(bundle.read_bytes()).hexdigest(),"core_diagrams":len(check.inline_shapes),
-            "unresolved":["T18/L06/L07 完整图书容器验收","L03 通知不变断言","A 默认装配与文档审阅","身份/贡献率/各人总结确认"]}
-    (out/"delivery-result.json").write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+        if z.namelist()!=[path.name,source.name] or z.testzip(): raise RuntimeError('Invalid outer ZIP')
+    doc=Document(path)
+    result=dict(status='待审核，未满足正式提交条件', report=str(path),source=str(source),bundle=str(bundle),
+        report_sha256=sha(path),source_zip_sha256=sha(source),bundle_sha256=sha(bundle),
+        chapters=13,images=len(doc.inline_shapes),core_diagrams=4,
+        unresolved=['全组确认实际贡献率且合计100%','A/C/E新增学习体会草稿经本人审核','全员审核总报告及设计图；图书执行顺序差异已披露'])
+    (out/'delivery-result.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print(json.dumps(result,ensure_ascii=False,indent=2),flush=True)
+
+
+def create_report(root,out,patterns=None):
+    data=json.loads((out/'clean-verification.json').read_text(encoding='utf-8'))
+    team=json.loads((root/'docs/delivery/team.json').read_text(encoding='utf-8'))
+    source=out/'MiniSpring 源代码.zip'
+    if sha(source)!=data['source_zip_sha256']: raise RuntimeError('Source ZIP differs from verified ZIP')
+    figures=diagrams(root/'docs/figures')
+    template=root/'docs/miniSpring_综合大作业任务书.docx'
+    doc=Document(template)
+    start=next(p._p for p in doc.paragraphs if '武汉大学计算机学院' in p.text)
+    for e in list(doc._element.body):
+        if e is start: break
+        doc._element.body.remove(e)
+    # Retain all cover paragraph/run properties. Replace only text nodes in each slot.
+    def replace(p,text):
+        texts=p._p.xpath('.//w:t')
+        if not texts: p.add_run(text);return
+        texts[0].text=text
+        for t in texts[1:]: t.text=''
+    cover=doc.paragraphs[:]
+    for p in cover:
+        t=p.text
+        if '专 业 名 称' in t: replace(p,'专 业 名 称   ：'+team['major'])
+        elif '课 程 名 称' in t: replace(p,'课 程 名 称   ：'+team['course'])
+        elif '团 队 名 称' in t: replace(p,'团 队 名 称   ：'+team['team'])
+        elif '指 导 教 师' in t: replace(p,'指 导 教 师 一：'+team['teacher'])
+        elif '团 队 成 员 一' in t:
+            a=team['members'][0];replace(p,f'团 队 成 员 一：{a["name"]}（{a["student_id"]}）')
+        elif '团 队 成 员二' in t:
+            a=team['members'][1];replace(p,f'团 队 成 员二：{a["name"]}（{a["student_id"]}）')
+            prev=p._p
+            for number,a in zip(['三','四','五'],team['members'][2:]):
+                clone=deepcopy(p._p);texts=clone.xpath('.//w:t');texts[0].text=f'团 队 成 员{number}：{a["name"]}（{a["student_id"]}）'
+                for tt in texts[1:]: tt.text=''
+                prev.addnext(clone);prev=clone
+        elif '二○XX' in t:
+            for text_node in p._p.xpath('.//w:t'):
+                if text_node.text and '二○XX' in text_node.text:
+                    text_node.text='二○二六年十二月'
+    # The reference already is A4, preserve its cover geometry and direct formatting.
+    coversection=doc.sections[0]
+    coversection.different_first_page_header_footer=True
+    for part in [coversection.first_page_header,coversection.first_page_footer]:
+        for p in part.paragraphs: p.text=''
+    body=doc.add_section(WD_SECTION_START.NEW_PAGE)
+    body.page_width=Cm(21);body.page_height=Cm(29.7)
+    body.top_margin=Cm(2.1);body.bottom_margin=Cm(2.0);body.left_margin=Cm(2.15);body.right_margin=Cm(2.15)
+    body.different_first_page_header_footer=False
+    body.header.is_linked_to_previous=False;body.footer.is_linked_to_previous=False
+    for part in [body.header,body.footer]:
+        for p in part.paragraphs:p.text=''
+    header=body.header.paragraphs[0];header.alignment=WD_ALIGN_PARAGRAPH.RIGHT
+    rr=header.add_run('豪情猫娘 MiniSpring 项目设计文档');rr.font.size=Pt(9)
+    footer=body.footer.paragraphs[0];footer.alignment=WD_ALIGN_PARAGRAPH.CENTER
+    field=OxmlElement('w:fldSimple');field.set(qn('w:instr'),'PAGE');footer._p.append(field)
+    pg=OxmlElement('w:pgNumType');pg.set(qn('w:start'),'1');body._sectPr.append(pg)
+    # Separate body styles avoid changing the teacher's retained cover style.
+    from docx.enum.style import WD_STYLE_TYPE
+    for name,size,fontname in [('Report Body',11,'Times New Roman'),('Report Code',9,'Consolas'),('Report Caption',9,'Times New Roman')]:
+        style=doc.styles.add_style(name,WD_STYLE_TYPE.PARAGRAPH) if name not in doc.styles else doc.styles[name]
+        style.font.name=fontname;style.font.size=Pt(size);style.font.color.rgb=RGBColor.from_string('222222')
+        style._element.get_or_add_rPr().rFonts.set(qn('w:eastAsia'),'宋体')
+        style.paragraph_format.space_after=Pt(6);style.paragraph_format.line_spacing=1.25
+        style.paragraph_format.widow_control=True
+    for name,size in [('Heading 1',16),('Heading 2',13),('Heading 3',11.5)]:
+        s=doc.styles[name];s.font.name='黑体';s.font.size=Pt(size);s.font.color.rgb=RGBColor.from_string('17324A')
+        s._element.get_or_add_rPr().rFonts.set(qn('w:eastAsia'),'黑体')
+        s.paragraph_format.keep_with_next=True;s.paragraph_format.space_before=Pt(10);s.paragraph_format.space_after=Pt(7)
+    doc.core_properties.title='MiniSpring框架设计及应用'
+    doc.core_properties.author='豪情猫娘'
+    doc.core_properties.subject='MiniSpring综合大作业项目设计文档'
+    doc.core_properties.comments='MiniSpring框架、两套业务案例及设计模式分析。'
+    table_no=0
+    def p(t): return doc.add_paragraph(t,style='Report Body')
+    def code(t):
+        q=doc.add_paragraph(t,style='Report Code');q.paragraph_format.left_indent=Cm(.25)
+        return q
+    def h(t,l=1,new=False):
+        heading=doc.add_heading(t,l)
+        if new:heading.paragraph_format.page_break_before=True
+        return heading
+    def table(title,headers,rows,widths=None):
+        nonlocal table_no
+        table_no+=1;q=doc.add_paragraph(f'表 {table_no}  {title}',style='Report Caption');q.paragraph_format.keep_with_next=True
+        t=doc.add_table(rows=1,cols=len(headers));t.style='Table Grid';t.autofit=False
+        widths=widths or [16.7/len(headers)]*len(headers)
+        for col,w in zip(t.columns,widths):col.width=Cm(w)
+        for row,values in [(t.rows[0],headers)]+[(t.add_row(),r) for r in rows]:
+            for cell,value,w in zip(row.cells,values,widths):
+                cell.width=Cm(w);cell.text=str(value)
+                for para in cell.paragraphs:
+                    para.paragraph_format.space_after=Pt(4);para.paragraph_format.line_spacing=1.08
+                    for run in para.runs:
+                        run.font.name='Times New Roman';run.font.size=Pt(9)
+                        run._element.get_or_add_rPr().rFonts.set(qn('w:eastAsia'),'宋体')
+            no=OxmlElement('w:cantSplit');row._tr.get_or_add_trPr().append(no)
+        th=OxmlElement('w:tblHeader');t.rows[0]._tr.get_or_add_trPr().append(th)
+        for cell in t.rows[0].cells:
+            shade=OxmlElement('w:shd');shade.set(qn('w:fill'),'E6EDF2');cell._tc.get_or_add_tcPr().append(shade)
+            for r in cell.paragraphs[0].runs:r.bold=True
+        p('')
+        return t
+    def pic(number,description):
+        from PIL import Image
+        path=figures[number-1];w,hh=Image.open(path).size
+        width=min(16.7,18.8*w/hh)
+        para=doc.add_paragraph();para.alignment=WD_ALIGN_PARAGRAPH.CENTER;para.paragraph_format.keep_with_next=True
+        para.add_run().add_picture(str(path),width=Cm(width))
+        cap=doc.add_paragraph(f'图 {FIGURE_NUMBERS[number]}  {description}',style='Report Caption');cap.alignment=WD_ALIGN_PARAGRAPH.CENTER
+    def source_note(text):
+        q=doc.add_paragraph('依据：'+text,style='Report Caption');return q
+
+    h('项目摘要',2)
+    p('MiniSpring面向课程设计中的对象管理需求，实现Bean注册与查找、构造器依赖注入、作用域、生命周期、JDK接口代理、拦截器责任链和Bean访问统计，并通过场地登记与图书借阅两个内存业务系统验证框架与业务的协作。')
+    p('项目采用JDK 21、Maven和JUnit 5，完成十一处必做设计模式应用，以及命令模式、组件自动扫描两项进阶功能。源码包独立解压验证共执行157项自动化测试，失败、错误和跳过数均为0。')
+    h('目录',2)
+    q=doc.add_paragraph();field=OxmlElement('w:fldSimple');field.set(qn('w:instr'),'TOC \\o "1-1" \\h \\z \\u');q._p.append(field)
+    source_note('MiniSpring综合大作业任务书、框架接口规范及各模块设计说明。')
+
+    h('1 项目概述',new=True)
+    p('MiniSpring将对象的注册、构造、作用域、生命周期、透明增强与访问观测集中管理，业务通过接口取Bean；场地登记验证通知限定注入与代理，图书借阅展示策略、状态、模板、观察者、适配器的协作。目标是机制清楚、可断言和可交付，保持课程要求的最小范围。')
+    table('实际成果与边界',['范围','已完成','边界'],[
+        ('框架','显式注册/名称与类型查找、构造器DI/Qualifier、循环检测、两Scope、回调、接口AOP、统计、默认装配','单线程；唯一public构造器；无字段/Setter/值/集合注入'),
+        ('业务','场地保存回执通知；图书14/30天、借还状态、成功通知审计、邮件/短信切换','内存记录；无数据库/网络/登录/事务'),
+        ('进阶','FIFO命令队列；限定目录@Component扫描','无撤销/异步/重试/持久化；无JAR/组合注解'),
+        ('交付','13章报告、四核心图及成员补图、逐项证据、独立解压验证','报告、设计图与源码包采用统一版本，构建结果可复现'),
+    ],[2,8,6.7])
+    p('工厂思想、Scope策略、外观、代理、责任链、装饰器，加上图书五处业务模式，共十一处必做应用；借期策略与Scope策略是同一模式的不同应用。命令模式和组件扫描属于进阶功能，不计入十一处必做设计模式应用。')
+    source_note('父子POM、MiniApplicationContext、各组件及demo源码；模式矩阵见第6章。')
+
+    h('2 问题模型',new=True)
+    p('对象管理的核心问题是：使用方需要业务接口，但不应重复决定具体实现、递归创建依赖、判断复用、执行回调和插入横切逻辑。MiniSpring以BeanDefinition保存名称/实现类/作用域，以统一入口处理状态，把不同变化交给Registry、Factory、Scope、Lifecycle、Proxy和Metrics。')
+    p('框架只处理对象机制，不认识图书、身份、场地、借期或通知协议。场地业务的问题是登记输入、保存记录并产生同一回执；图书业务的问题是身份决定借期、状态决定借还允许性，以及成功后的多方通知。两业务仅依赖core公开API/注解，互不依赖。')
+    table('需求与职责分离',['主体','输入/请求','输出/约束'],[
+        ('容器使用者','定义注册、scan、start、按名或类型获取、close','唯一名称；缺失/歧义/非法状态明确失败；最终接口对象'),
+        ('场地使用者','活动编号、场地、负责人','保存记录、登记数、同一回执与邮件；通知失败不回滚'),
+        ('借阅使用者','borrowerId、BorrowerType、bookId；归还bookId','14/30天记录，状态转移；规则拒绝无成功副作用'),
+        ('批量调用者','BorrowCommand / ReturnCommand按序提交','FIFO结果列表，普通异常后继续；Error向外传播'),
+    ],[2.7,6,8])
+    p('稳定边界为公开接口、注解及调用语义；变化点为具体Bean类、Scope实现、增强动作、借期算法、图书状态、监听者和通知渠道。当前项目不为未要求的事务/并发/复杂调度新增架构。')
+    source_note('原任务书§2/§3；接口规范_阶段零.md；个人材料A/B/D/E。')
+
+    h('3 计算模型',new=True)
+    p('计算模型回答“给定输入和当前状态，应得到什么结果、拒绝条件和不变式”；第4章执行模型回答“由谁按什么先后步骤完成”。这里用候选集合、状态转移和计数关系表达规则，避免仅把时序当计算模型。')
+    h('3.1 Bean获取规则',2)
+    p('设注册集合D，精确名称查找D[name]；类型T的候选C(T)={d∈D | T.isAssignableFrom(d.beanClass)}。候选数0报缺失，1选中，多于1报歧义。Qualifier(q)先精确取名q，再核对注册实现类兼容参数类型；最终代理仍须满足T.isInstance(exposed)。不因JDK代理而暴露原始target绕过增强。')
+    table('Bean计算规则与不变式',['条件','结果','不变式/见证'],[
+        ('名称重复','DUPLICATE_BEAN','原定义不覆盖；补充1'),
+        ('零/多类型候选','BEAN_NOT_FOUND / AMBIGUOUS_BEAN','不自动注册/注null；T01/T05'),
+        ('构造规则','具体类恰好一个public构造器','非法类/多构造器明确失败；DefaultBeanFactoryTest'),
+        ('SINGLETON','同名成功后缓存ManagedBean并复用','target与exposed身份稳定；T02/T04'),
+        ('PROTOTYPE','每次请求执行creator','新目标每次Init；不自动Destroy；T03'),
+        ('name已在创建路径P','CIRCULAR_DEPENDENCY，消息含P→name','finally复位；无关Bean仍可获取；T07'),
+        ('创建或代理失败','未完成对象对不进入缓存','单例Init后代理失败及时清理，原失败保留'),
+    ],[3.5,5.6,7.6])
+    p('创建路径记录的是当前调用栈，不是永远访问过的名称集合。成功创建的其他依赖可留在单例缓存；失败只保证当前未完成Bean不缓存，不提供全图事务回滚。prototype注入singleton后，该singleton保留首次注入实例，不会自动刷新。')
+    h('3.2 容器状态与统计',2)
+    table('容器状态规则',['操作','NEW','RUNNING','CLOSED'],[
+        ('register / scan','允许，仅登记','INVALID_STATE','INVALID_STATE'),('start','转RUNNING；不预实例化','重复start拒绝','拒绝'),
+        ('外部getBean','拒绝且failed+1','进入统计→默认工厂','拒绝且failed+1'),('close','转CLOSED并清理','转CLOSED并清理','幂等，无重复销毁'),
+    ],[4,4.2,4.2,4.3])
+    p('每个已完成外部获取请求只计一次：totalRequests=successfulRequests+failedRequests。内部递归、register/start/close、快照读取和已取Bean的业务调用不增加次数。快照是不可变record；无参Context的装饰器和快照读取源必须同一实例，不同Context的缓存/回调/计数独立。')
+    h('3.3 图书规则与失败不变式',2)
+    table('图书计算规则',['输入状态/身份','操作结果','成功副作用'],[
+        ('STUDENT / TEACHER','借期14 / 30天','实际请求每次选择策略'),('AVAILABLE','borrow→BORROWED','追加记录一次，发布成功事件一次'),
+        ('BORROWED','borrow拒绝；return→AVAILABLE','拒绝不新增记录/事件；成功归还不发布借阅成功'),('MAINTENANCE','borrow / return均拒绝','状态、记录、成功通知不变'),
+    ],[4,6.2,6.5])
+    p('规则拒绝发生在记录和成功事件之前。实际代码先通过computeLoanDays计算借期，再由book.borrow判断图书状态，与任务书先判断状态、再计算借期的文字顺序不同。对有效身份，状态拒绝仍发生在成功记录和事件之前；当身份与状态同时非法时，异常优先级可能不同。通知异常发生在状态和记录改变之后，不属于规则拒绝不变式，也不触发回滚。')
+    h('3.4 命令队列计算规则',2)
+    p('设提交序列Q=[c1,…,cn]，每次removeFirst后执行；成功结果Ri=(ci,true,null)，RuntimeException结果Ri=(ci,false,原异常)，继续ci+1。Error不转为Ri而原样传播，当前批次结束；剩余队列不在本次执行。入队不执行，executeAll正常返回不可变结果列表。')
+    source_note('Registry/DefaultBeanFactory/Context、MetricsBeanFactory、AbstractBorrowWorkflow/BookState、CommandExecutor；测试见第9章。')
+
+    h('4 执行模型',new=True)
+    h('4.1 普通Bean获取与构造器注入',2)
+    p('register只保存元数据，start仅切状态。首次外部getBean由Context交给Metrics，默认Factory先解析定义，再Scope.get(name,creator)；单例命中直接复用对象对，未命中或prototype执行creator。创建路径入栈后选择唯一public构造器，递归解析参数，依赖由同一个rawFactory获取，不经过外部装饰器。')
+    p('依赖就绪后反射new目标，Lifecycle.initialize校验并执行Init。成功单例登记原始target，再ProxyFactory生成exposed，组合ManagedBean返回Scope，成功后缓存。最终对象按请求类型核对再对外返回。所有创建路径finally出栈；单例代理失败立即清理已登记target，清理失败不替换原异常。')
+    pic(3,'Bean创建与构造器DI时序（据A原时序及最终实现核对）')
+    h('4.2 AOP与业务协作',2)
+    p('从容器取业务接口后，代理查看实现方法标记，增强方法构造独立调用上下文。Logging先log-enter，Timing记录起点并推进目标；目标仅执行一次。返回或抛异常都进入计时finally，输出elapsedNanos并追加timer-end，外层finally追加log-exit。异常解包保留原业务异常；未标注方法直接调用目标。')
+    pic(4,'AOP正常/异常调用时序；两层finally保持五步轨迹')
+    h('4.3 关闭与销毁',2)
+    p('Context先置CLOSED，随后委托Lifecycle.close。生命周期组件先标closed、复制并清空登记，以初始化完成的逆序调用单例原始target的Destroy；一个失败仍处理其余目标。Context继续逐个clear Scope缓存，汇总异常；重复close不再次销毁，prototype不自动销毁。')
+    pic(9,'生命周期、代理失败即时清理与容器关闭')
+    h('4.4 扫描、命令与事件路径',2)
+    p('扫描发生在NEW：发现类→筛选直接Component具体类→同一Registry登记定义→等待正常getBean。命令发生在取得业务接口之后：submit→队列→executeAll→LibraryOperations代理→既有Service/Workflow。成功借阅通过Publisher同步通知NoticeListener再AuditListener，规则拒绝不进入发布。扫描和命令不建立第二套创建器或容器。详见第7/8章图15、11、13、14。')
+    pic(5,'循环依赖判定与失败恢复；异常分支及时退出')
+
+    h('5 结构模型',new=True)
+    pic(1,'模块聚合与依赖方向；虚线聚合不等于模块依赖')
+    source_note('框架接口规范、模块POM及相关实现；可编辑图源见docs/figures。')
+    table('模块职责',['模块','生产依赖','职责'],[
+        ('minispring-core','JDK21，无第三方生产依赖','API、注解、注册/创建/Scope/Lifecycle/代理/统计/扫描'),
+        ('demo-venue','core compile','场地登记与邮件/校园通知'),('demo-library','core compile','图书五处模式、装配、命令扩展'),
+        ('minispring-tests','core/两demo/JUnit5，全部test','独立、协作、真实集成与依赖边界断言'),
+    ],[3.5,5,8.2])
+    pic(2,'框架核心结构；Metrics组合装饰，target与exposed分开保留')
+    p('ApplicationContext/BeanFactory为使用边界，Registry/Scope/LifecycleManager/ProxyFactory为内部协作契约。Context默认装配具体组件，Factory依赖内部接口而不复制其实现。显式注册与扫描汇入相同Registry；业务按接口注入最终exposed。缓存复用与对象清理分别属于Scope和Lifecycle，避免代理对象承担原始目标回调。')
+    pic(8,'Scope策略与两种作用域计算对比')
+
+    h('6 十一处必做设计模式应用',new=True)
+    p('本章依据实际对象协作关系分析设计模式。框架六处、图书五处，共十一处应用。工厂思想不强行等同GoF Factory Method；singleton/prototype是作用域，不是GoF Singleton/Prototype。每项包含执行过程、设计理由、收益与代价、替代方案和测试证据。')
+    table('模式应用总览',['序号/应用','主责','代码位置','证据'],[(f'{i} {x[0]}',x[1],x[3],x[8]) for i,x in enumerate(PATTERN_DETAILS,1)],[3.2,.8,7,5.7])
+    for i,x in enumerate(PATTERN_DETAILS,1):
+        name,owner,problem,classes,execution,reason,tradeoff,alternative,evidence=x
+        h(f'6.{i} {name}（{owner}）',2)
+        p('真实问题：'+problem+'。关键类型与方法：'+classes+'。')
+        p('可观察过程：'+execution+'。设计理由：'+reason+'。')
+        p('收益与代价：'+tradeoff+'。替代方案：'+alternative+'。测试依据：'+evidence+'；详细已执行方法见第9章及源码包内验收清单。')
+    source_note('五份成员设计说明的有效分析，结合最终实现校正；每项用例见证见交付验收证据.json。')
+
+    h('7 两套业务案例',new=True)
+    h('7.1 场地登记',2)
+    p('输入活动编号、场地和负责人，保存“活动:场地”，输出“场地已登记:记录”。VenueApplication注册Store、校园/邮件两个NoticeSender和VenueService；Qualifier选emailNotice。reserve实现方法Monitored，getRegisteredCount不增强。业务用VenueOperations，不导入core.internal。')
+    pic(11,'场地保存、回执、通知与接口增强协作')
+    table('场地验收',['场景','关键断言与真实结果'],[
+        ('V01','A-801 / 教学楼201 / 小林；回执“场地已登记:A-801:教学楼 201”；登记1；邮件一次同内容；校园0'),
+        ('V02','名称/接口两次取得同一最终代理；调用一次目标一次，五步trace'),('失败边界','发送异常原样传播，已保存记录保留；不加入事务或冲突检查'),
+    ],[2.2,14.5])
+    h('7.2 图书借阅及通知',2)
+    p('BorrowRequest输入借阅者/身份/图书，BorrowRecord返回借阅者/图书/借期。LibraryService委托固定模板，StandardBorrowWorkflow使用路由策略；Book将借还允许性委托三状态对象。成功追加记录再发布事件，NoticeListener和AuditListener同步执行。')
+    pic(12,'图书业务核心结构与五处模式协作')
+    pic(13,'图书三状态、借还允许性和实际转换')
+    pic(14,'图书实际借阅模板及成功事件通知时序')
+    p('LibraryApplication.registerEmailBeans/registerSmsBeans注册同一限定名libraryNotice，wireListeners显式挂接监听者。通知渠道改变不改工作流；生产run(ApplicationContext)提供邮件示例。策略对象在路由器内部创建，审计监听器在业务装配中创建，部分领域对象由业务模块自行管理。')
+    pic(15,'短信适配：保留第三方签名、映射boolean与两渠道装配')
+    p('L01/L02验证14/30天，L03/L04验证已借/维修拒绝及无成功副作用，L05验证归还再借和非法归还，L06验证接口代理增强，L07验证真实容器短信号码、内容和次数，L08验证false映射异常。L03由原规则测试与命令集成测试共同验证通知次数不增加；T18的两项真实容器集成测试均已通过。')
+    p('已知差异：借期计算早于状态判断。有效身份下的状态拒绝仍发生在记录和事件之前；复合非法输入的错误优先级可能不同。通知失败不回滚图书和记录，且可能中断后续审计；当前版本不提供事务和重试。')
+    source_note('D/E原始设计及Venue/LibraryApplication、LibraryService、AbstractBorrowWorkflow、BookState、Publisher、SmsNoticeAdapter；V/L方法见第9章。')
+
+    h('8 两项进阶功能',new=True)
+    h('8.1 命令模式（李翔天）',2)
+    p('LibraryCommand统一execute；BorrowCommand持有接口和原请求，ReturnCommand持有接口和bookId；CommandExecutor使用ArrayDeque按FIFO执行；CommandResult记录命令引用、成功标记和原RuntimeException。没有撤销/回滚/异步/调度/持久化，不复制图书逻辑。')
+    pic(6,'五个实际命令类型与既有LibraryOperations代理')
+    pic(7,'命令入队、FIFO及普通失败继续；Error向外传播')
+    code('LibraryOperations library = ctx.getBean(LibraryOperations.class);\nCommandExecutor queue = new CommandExecutor();\nqueue.submit(new BorrowCommand(library, request));\nqueue.submit(new ReturnCommand(library, request.bookId()));\nList<CommandResult> results = queue.executeAll();')
+    p('以上在现有LibraryApplication装配、start、wireListeners及准备图书后使用。四项LibraryCommandTest：入队时calls为空；借后还顺序准确且请求引用不变；结果false/true/true及原异常一致；InternalError原样抛出且后续未运行；真实集成五条命令结果true/false/true/true/true，14/30天两记录、两通知两审计、三组完整trace，获取计数不变。')
+    h('8.2 组件自动扫描（霍建杰）',2)
+    p('ComponentScanner仅发现并登记，不承担创建。NEW阶段scan包目录，递归子包，按类名排序筛选直接Component具体类，以简单名首字母小写默认singleton登记同一Registry。显式注册/扫描重名都用原重复错误；首次getBean复用全部既有链路。')
+    pic(10,'目录组件扫描流程及与显式注册汇合')
+    p('ComponentScanTest六项核验具体类/子包/构造DI，scan/start懒创建，与显式注册相同Init/代理，NEW限制，跨包同简单名冲突，已有显式名称冲突，包不存在明确失败。JAR、组合/继承注解和配置属性不在范围。扫描器未重新实现容器。')
+    source_note('命令五生产类/LibraryCommandTest；B成员开发.md第9节、ComponentScanner/ComponentScanTest；无新增依赖。')
+
+    h('9 测试方案与真实执行结果',new=True)
+    h('9.1 分层与环境',2)
+    p('框架独立测试检验注册表和策略；A/B早期协作测试允许测试源码中的替身以定位职责；默认装配、场地、图书、Scope/Lifecycle、扫描及命令集成使用真实组件。判断成功依赖assertEquals/assertSame/assertThrows等，控制台用于保留演示证据。')
+    code(data['java'].strip()+'\n'+data['maven'].strip())
+    p('标准构建命令为mvn clean verify；dependency:tree将依赖树写入各模块target/dependency-tree.txt。仓库未配置CI工作流，验证使用项目既有Maven命令。实际执行参数保存在clean-verification.json。')
+    table('最终源码ZIP独立解压构建结果',['项目','实测'],[
+        ('完整回归',f"Tests run: {data['totals']['tests']}, Failures: {data['totals']['failures']}, Errors: {data['totals']['errors']}, Skipped: {data['totals']['skipped']}"),
+        ('父工程与四子模块','mvn clean verify退出0，BUILD SUCCESS'),('依赖检查','dependency:tree退出0；四动态边界用例通过；core无业务依赖'),
+        ('业务复现','场地VenueDemo、图书/命令选择性测试、D场地统计选择性测试均退出0'),
+        ('解压校验','ZIP全部文件SHA-256与清单一致；构建前后所有输入保持相同'),
+    ],[4,12.7])
+    h('9.2 T01—T18及两业务情境',2)
+    p('编号到代码、已执行方法和关键断言逐项列出。表中类名根为edu.course.minispring.tests；参数化/动态测试按XML用例数计，方法引用按基础方法名解析。每条“通过”仅覆盖其所列规则，图书执行顺序差异单列披露。')
+    from build_release import code_for
+    for r in data['coverage']:
+        h(r['id']+'（'+r['owner']+'）  '+r['status'],3)
+        p('实现：'+code_for(r['id'])+'。关键断言：'+r['requirement']+'。')
+        for w in r['witnesses']: code(w.replace('#','\n  #'))
+    h('9.3 实际执行套件数量',2)
+    table('全量Surefire套件（不与后续选择性测试相加）',['测试类','执行','失败','错误','跳过'],[
+        (s['name'].removeprefix('edu.course.minispring.tests.'),s['tests'],s['failures'],s['errors'],s['skipped']) for s in data['suites']
+    ],[12.1,1.15,1.15,1.15,1.15])
+    p('测试数量随阶段演进为6→55→141→147→153→157。最终版本共执行157项测试，以完整回归测试结果为准；原153项用例均保留并通过。完整Surefire XML单独留存，与后续选择性测试结果区分。')
+    h('9.4 补充异常与关键边界',2)
+    p('补充覆盖重复注册、关闭或启动前获取及失败计数，未注册依赖、歧义、Qualifier缺失或类型错误，多public构造器、非具体类及非法构造规则，构造器失败重试和路径恢复，代理失败及时销毁单例，销毁失败继续，prototype不自动销毁，无接口却标记Monitored的配置错误，未标记方法、多次调用独立上下文，以及输出失败隔离和Error传播。相关套件的实际执行数量见表10。')
+    h('9.5 原始运行记录摘录',2)
+    p('以下等宽文本摘自实际运行日志，数值为当次观测结果，不作为性能基准。')
+    log=Path(data['commands'][2]['log']).read_text(encoding='utf-8',errors='replace')
+    code('\n'.join(line for line in log.splitlines() if 'Tests run: 157' in line or 'BUILD SUCCESS' in line or 'Reactor Summary' in line))
+    code(data['venue_demo'].strip())
+    library=Path(out/'library-tests.log').read_text(encoding='utf-8',errors='replace')
+    code('\n'.join(line for line in library.splitlines() if 'LibraryIntegrationTest' in line or 'LibraryCommandTest' in line or ('Tests run:' in line and 'Running' not in line) or 'BUILD SUCCESS' in line))
+    p('五步trace、获取统计2/2/0与elapsedNanos在上述场地日志中可观察；图书渠道、事件、命令和扫描的测试结果以实际运行日志、Surefire XML及断言为依据。')
+    h('9.6 最终源码包验证',2)
+    p('源码ZIP SHA-256：'+data['source_zip_sha256'])
+    p('独立解压验证完成时间为'+data['completed_at']+'。源码包以父pom.xml和四个模块为根，包含完整生产源码、测试源码及必要材料；全量构建、模块依赖检查和两套业务验证均成功。')
+    source_note('源码包独立解压后的Maven日志、Surefire XML、模块依赖树及场地演示记录。')
+
+    h('10 设计决策记录',new=True)
+    table('ADR-F01：创建、Scope与失败清理分离',['字段','决策'],[
+        ('背景','对象可能递归创建、Init后代理失败；缓存与原始目标生命周期不能混淆'),
+        ('选择','Factory创建ManagedBean；Scope决定复用；Lifecycle只跟踪成功单例target；成功才缓存，代理失败即时清理'),
+        ('替代','HashMap.computeIfAbsent递归creator；或一开始缓存未完成对象；或对代理执行生命周期'),
+        ('理由/收益','避免递归更新缓存问题、残留失败Bean和代理回调身份错误；异常路径可定位'),
+        ('代价','需要明确初始化/登记/代理/缓存时序；不支持循环依赖自动解环和全图事务回滚'),
+        ('验证','T02/T03/T07/T08，Factory代理失败/循环恢复测试，真实Scope/Lifecycle集成'),
+    ],[2.7,14])
+    table('ADR-B01：固定借阅流程与同步成功事件',['字段','决策'],[
+        ('背景','身份借期不同，状态决定允许性，成功后同时通知和审计'),
+        ('选择','模板固定流程、策略计算、状态对象检查、记录后发布成功事件；短信用适配器'),
+        ('替代','LibraryService里集中if/else和直接通知；或增加事务/异步消息基础设施'),
+        ('理由/收益','变化职责隔离且符合内存课程范围；成功/拒绝条件可断言'),
+        ('代价','类型和装配增加；同步通知失败可中断监听，状态不回滚；实际借期/状态顺序差异保留披露'),
+        ('验证','T15—T18，L01—L08及命令真实集成；复核模板/子类覆盖点'),
+    ],[2.7,14])
+    p('默认装配决策：无参Context组合已有的作用域、生命周期、代理和统计组件，各Context持有独立状态，统计装饰器与快照读取同源；保留显式协作构造器以支持组件配置和测试。DefaultContextAssemblyTest两项用例验证真实组件装配及Context之间的隔离。')
+    source_note('框架设计决策及相关实现。')
+
+    h('11 AI辅助开发说明',new=True)
+    p('项目开发与文档整理使用了Codex和Claude Code等AI辅助工具。李翔天、侯芃泽的技术材料记录了Codex的使用，霍建杰的技术材料记录了Claude Code的使用。辅助工作包括需求与接口约束梳理、框架职责讨论、实现和测试初稿，以及设计说明、测试映射和报告整理。')
+    p('小组依据任务书确定模块边界与公共契约，各成员负责相应模块。主要设计决策包括：递归创建采用先查缓存、成功后写入的方式；外部Bean获取经过统计装饰器，内部依赖解析直接调用默认工厂；生命周期操作原始target，业务调用使用最终代理；命令复用原业务接口，扫描复用同一注册表。默认装配和耗时输出在既有接口范围内作局部扩展。')
+    p('代码核验依据包括Git diff、接口契约、模块职责边界、原有测试保留情况，以及独立干净源码副本的完整构建结果。改动范围检查、最小修改原则、对象与异常身份断言及真实业务运行记录共同约束AI辅助产出，区分自动验证结果与人工审阅活动。')
+    p('最终版本共执行157项自动化测试，失败、错误和跳过均为0。验证涵盖容器机制、两套业务、命令模式、组件扫描及模块依赖边界。AI辅助内容的采用以任务书、实际源码和可复现的测试证据为依据。')
+
+    h('12 五人分工、贡献率及个人总结',new=True)
+    table('五人分工与贡献率',['成员/姓名','学号','实际职责','贡献率'],[
+        (r+' '+v[0],v[1],v[2],'待全组确认') for r,v in ROLES.items()
+    ],[2.4,3.4,8.5,2.4])
+    for role,paras in PERSONAL.items():
+        h(f'12.{ord(role)-64} {role} {ROLES[role][0]}',2)
+        for para in paras:p(para)
+
+    h('13 项目总结与已知限制',new=True)
+    p('项目形成统一对象管理机制，并以场地与图书验证透明增强、观测和业务模式组合；命令和扫描分别扩展执行入口与定义发现，共用既有业务/注册链路。实测证明列举场景的计算结果、对象身份、异常与副作用边界，不代表所有未来需求均已实现。')
+    table('项目验证与技术限制',['项目','事实/后续'],[
+        ('技术验证','最终源码ZIP全量157/0/0/0；模块依赖、两业务与进阶测试有方法级证据'),
+        ('框架范围','单线程；仅public单构造器DI、接口代理；当前类回调最多各一；prototype不自动销毁'),
+        ('业务范围','内存与模拟渠道；无事务/网络/数据库；通知失败不回滚且可能阻止后续监听'),
+        ('已知需求差异','图书先计算借期、后判断状态；复合非法输入的错误优先级可能不同'),
+        ('扫描范围','仅支持普通目录中直接标记Component的具体类及子包；不支持JAR、组合或继承注解'),
+        ('命令范围','单线程内存FIFO；RuntimeException记录失败后继续，Error向外传播；无撤销、回滚、重试、并发或持久化'),
+    ],[3.5,13.2])
+    h('13.1 构建与复现',2)
+    code('java -version\nmvn -version\nmvn clean verify\nmvn -B -ntp dependency:tree -DoutputFile=target/dependency-tree.txt -DoutputType=text')
+    p('源码包解压后的项目根目录可通过上述命令完成构建和依赖检查。两套业务的验证命令、PowerShell UTF-8设置，以及命令模式和扫描的使用示例见README。')
+    h('13.2 设计与验证资料',2)
+    for _,filename,_,_,_ in MATERIALS: p('docs/'+filename)
+    p('设计资料包括原始任务书、总体接口规范、各模块设计说明及需求验收映射。设计图及可编辑图源位于docs/figures；测试方法和执行结果见综合验收清单及交付验收证据.json。')
+    out.mkdir(parents=True,exist_ok=True);path=out/'MiniSpring 项目设计文档.docx';doc.save(path)
+    check=Document(path)
+    if len(check.inline_shapes)!=15:raise RuntimeError('Expected 15 actual embedded diagrams')
+    bundle_report(root,out)

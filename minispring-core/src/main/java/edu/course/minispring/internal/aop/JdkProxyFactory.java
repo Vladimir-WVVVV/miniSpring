@@ -265,6 +265,11 @@ public final class JdkProxyFactory implements ProxyFactory {
                 if (elapsedNanos < 0) {
                     elapsedNanos = 0;
                 }
+                try {
+                    System.out.println("elapsedNanos=" + elapsedNanos);
+                } catch (RuntimeException | Error ignored) {
+                    // Timing output must not replace a business result or failure.
+                }
                 trace.accept("timer-end");
             }
         }
