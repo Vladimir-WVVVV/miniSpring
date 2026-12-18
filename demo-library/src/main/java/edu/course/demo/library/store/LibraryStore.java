@@ -33,6 +33,10 @@ public class LibraryStore {
         records.add(record);
     }
 
+    public List<Book> allBooks() {
+        return List.copyOf(books.values());
+    }
+
     public List<BorrowRecord> records() {
         return List.copyOf(records);
     }
